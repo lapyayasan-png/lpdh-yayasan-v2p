@@ -1,0 +1,1285 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>RAB Bahan Baku - LPDH Yayasan</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        /* Mengubah warna border dan ring saat input diklik/fokus sesuai tema #49c5b6 */
+        input:not([readonly]):not(:disabled):not([type="checkbox"]):focus,
+        textarea:not([readonly]):not(:disabled):focus,
+        select:not([readonly]):not(:disabled):focus {
+            border-color: #49c5b6 !important;
+            box-shadow: 0 0 0 2px rgba(73, 197, 182, 0.25) !important;
+            outline: none !important;
+        }
+
+        /* Excel Grid Style */
+        .excel-grid {
+            border-collapse: collapse !important;
+            width: 100%;
+        }
+        .excel-grid th,
+        .excel-grid td {
+            border: 1px solid #cbd5e1 !important;
+            padding: 0.3rem 0.45rem !important;
+            vertical-align: middle !important;
+        }
+        .excel-grid input.grid-input {
+            border: none !important;
+            background: transparent !important;
+            width: 100%;
+            padding: 0.2rem 0.3rem;
+            font-size: 0.8rem;
+            box-shadow: none !important;
+        }
+        .excel-grid input.grid-input:not([readonly]):focus {
+            background: #ffffff !important;
+            outline: 2px solid #49c5b6 !important;
+            border-radius: 3px;
+        }
+    </style>
+</head>
+<body class="bg-slate-100 flex h-screen overflow-hidden">
+
+    <!-- Sidebar Menu -->
+    <aside id="sidebar" class="w-72 bg-white border-r border-slate-200 flex flex-col shadow-sm transition-all duration-300 ease-in-out flex-shrink-0">
+        <div class="p-4 border-b border-slate-200 font-bold text-lg text-blue-600 flex items-center gap-2 whitespace-nowrap overflow-hidden">
+            <i class="fa-solid fa-building-shield text-xl w-7 text-center"></i>
+            <span class="nav-text">LPDH Yayasan</span>
+        </div>
+
+        <nav class="flex-1 overflow-y-auto p-3 space-y-2 text-sm text-slate-700 overflow-x-hidden">
+            <a href="dashboard.html" class="menu-item flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-blue-50 hover:text-blue-600 font-medium transition whitespace-nowrap">
+                <i class="fa-solid fa-chart-pie w-5 text-center text-slate-400"></i> <span class="nav-text">Ringkasan</span>
+            </a>
+
+            <!-- Menu Group: Data Master -->
+            <div class="menu-group">
+                <button type="button" onclick="toggleSubmenu(this)" class="w-full flex items-center justify-between px-3 py-2.5 rounded-lg hover:bg-slate-100 text-slate-700 font-medium transition whitespace-nowrap">
+                    <span class="flex items-center gap-3"><i class="fa-solid fa-database w-5 text-center text-slate-400"></i> <span class="nav-text">Data Master</span></span>
+                    <i class="fa-solid fa-chevron-down text-xs text-slate-400 menu-chevron transition-transform"></i>
+                </button>
+                <div class="submenu-container pl-8 pr-2 py-1 space-y-1 hidden border-l-2 border-blue-100 ml-4 mt-1">
+                    <a href="master_sppg.html" class="block px-3 py-1.5 rounded-md text-slate-600 hover:bg-blue-50 hover:text-blue-600 transition whitespace-nowrap">Master SPPG</a>
+                    <a href="master_petugas.html" class="block px-3 py-1.5 rounded-md text-slate-600 hover:bg-blue-50 hover:text-blue-600 transition whitespace-nowrap">Master Petugas</a>
+                    <a href="master_kpm.html" class="block px-3 py-1.5 rounded-md text-slate-600 hover:bg-blue-50 hover:text-blue-600 transition whitespace-nowrap">Master KPM</a>
+                    <a href="master_relawan.html" class="block px-3 py-1.5 rounded-md text-slate-600 hover:bg-blue-50 hover:text-blue-600 transition whitespace-nowrap">Master Relawan</a>
+                    <a href="master_suplier.html" class="block px-3 py-1.5 rounded-md text-slate-600 hover:bg-blue-50 hover:text-blue-600 transition whitespace-nowrap">Master Suplier</a>
+                    <a href="master_barang.html" class="block px-3 py-1.5 rounded-md text-slate-600 hover:bg-blue-50 hover:text-blue-600 transition whitespace-nowrap">Master Barang</a>
+                </div>
+            </div>
+
+            <!-- Menu Group: RAB (AKTIF) -->
+            <div class="menu-group is-active-group">
+                <button type="button" onclick="toggleSubmenu(this)" class="w-full flex items-center justify-between px-3 py-2.5 rounded-lg bg-slate-100 text-blue-600 font-medium transition whitespace-nowrap">
+                    <span class="flex items-center gap-3"><i class="fa-solid fa-calculator w-5 text-center text-blue-600"></i> <span class="nav-text">RAB</span></span>
+                    <i class="fa-solid fa-chevron-down text-xs text-blue-600 menu-chevron rotate-180 transition-transform"></i>
+                </button>
+                <div class="submenu-container pl-8 pr-2 py-1 space-y-1 border-l-2 border-blue-100 ml-4 mt-1">
+                    <a href="rab_bahan_baku.html" class="block px-3 py-1.5 rounded-md bg-blue-50 text-blue-600 font-semibold transition whitespace-nowrap">RAB Bahan Baku</a>
+                    <a href="rab_operasional.html" class="block px-3 py-1.5 rounded-md text-slate-600 hover:bg-blue-50 hover:text-blue-600 transition whitespace-nowrap">RAB Operasional</a>
+                    <a href="rab_insentif_sppg.html" class="block px-3 py-1.5 rounded-md text-slate-600 hover:bg-blue-50 hover:text-blue-600 transition whitespace-nowrap">RAB Insentif SPPG</a>
+                </div>
+            </div>
+
+            <!-- Menu Group: Aktifitas -->
+            <div class="menu-group">
+                <button type="button" onclick="toggleSubmenu(this)" class="w-full flex items-center justify-between px-3 py-2.5 rounded-lg hover:bg-slate-100 text-slate-700 font-medium transition whitespace-nowrap">
+                    <span class="flex items-center gap-3"><i class="fa-solid fa-list-check w-5 text-center text-slate-400"></i> <span class="nav-text">Aktifitas</span></span>
+                    <i class="fa-solid fa-chevron-down text-xs text-slate-400 menu-chevron transition-transform"></i>
+                </button>
+                <div class="submenu-container pl-8 pr-2 py-1 space-y-1 hidden border-l-2 border-blue-100 ml-4 mt-1">
+                    <a href="po_barang.html" class="block px-3 py-1.5 rounded-md text-slate-600 hover:bg-blue-50 hover:text-blue-600 transition whitespace-nowrap">PO Barang</a>
+                    <a href="bast_barang.html" class="block px-3 py-1.5 rounded-md text-slate-600 hover:bg-blue-50 hover:text-blue-600 transition whitespace-nowrap">BAST Barang</a>
+                </div>
+            </div>
+
+            <!-- Menu Group: Data Update -->
+            <div class="menu-group">
+                <button type="button" onclick="toggleSubmenu(this)" class="w-full flex items-center justify-between px-3 py-2.5 rounded-lg hover:bg-slate-100 text-slate-700 font-medium transition whitespace-nowrap">
+                    <span class="flex items-center gap-3"><i class="fa-solid fa-pen-to-square w-5 text-center text-slate-400"></i> <span class="nav-text">Data Update</span></span>
+                    <i class="fa-solid fa-chevron-down text-xs text-slate-400 menu-chevron transition-transform"></i>
+                </button>
+                <div class="submenu-container pl-8 pr-2 py-1 space-y-1 hidden border-l-2 border-blue-100 ml-4 mt-1">
+                    <a href="data_pm_on_going.html" class="block px-3 py-1.5 rounded-md text-slate-600 hover:bg-blue-50 hover:text-blue-600 transition whitespace-nowrap">Data PM On Going</a>
+                    <a href="absen_relawan.html" class="block px-3 py-1.5 rounded-md text-slate-600 hover:bg-blue-50 hover:text-blue-600 transition whitespace-nowrap">Absen Relawan</a>
+                </div>
+            </div>
+
+            <!-- Menu Terpisah: Maker -->
+            <a href="maker.html" class="menu-item flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-blue-50 hover:text-blue-600 font-medium transition whitespace-nowrap" title="Maker">
+                <i class="fa-solid fa-user-check w-5 text-center text-slate-400"></i>
+                <span class="nav-text">Maker</span>
+            </a>
+
+            <!-- Keuangan -->
+            <div class="menu-group">
+                <button type="button" onclick="toggleSubmenu(this)" class="w-full flex items-center justify-between px-3 py-2.5 rounded-lg hover:bg-slate-100 text-slate-700 font-medium transition whitespace-nowrap">
+                    <span class="flex items-center gap-3"><i class="fa-solid fa-wallet w-5 text-center text-slate-400"></i> <span class="nav-text">Keuangan</span></span>
+                    <i class="fa-solid fa-chevron-down text-xs text-slate-400 menu-chevron transition-transform"></i>
+                </button>
+                <div class="submenu-container pl-8 pr-2 py-1 space-y-1 hidden border-l-2 border-blue-100 ml-4 mt-1">
+                    <a href="#" class="block px-3 py-1.5 rounded-md text-slate-600 hover:bg-blue-50 hover:text-blue-600 transition whitespace-nowrap">Saldo Awal</a>
+                    <a href="#" class="block px-3 py-1.5 rounded-md text-slate-600 hover:bg-blue-50 hover:text-blue-600 transition whitespace-nowrap">Pemasukan</a>
+                    <a href="#" class="block px-3 py-1.5 rounded-md text-slate-600 hover:bg-blue-50 hover:text-blue-600 transition whitespace-nowrap">Pengeluaran</a>
+                </div>
+            </div>
+
+            <a href="#" class="menu-item flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-blue-50 hover:text-blue-600 font-medium transition whitespace-nowrap">
+                <i class="fa-solid fa-print w-5 text-center text-slate-400"></i> <span class="nav-text">Cetak Laporan</span>
+            </a>
+
+            <!-- Menu Terpisah: Role (Tepat di bawah Cetak Laporan) -->
+            <a href="role.html" class="menu-item flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-blue-50 hover:text-blue-600 font-medium transition whitespace-nowrap" title="Role">
+                <i class="fa-solid fa-user-shield w-5 text-center text-slate-400"></i>
+                <span class="nav-text">Role</span>
+            </a>
+        </nav>
+    </aside>
+
+    <!-- Main Wrapper -->
+    <div class="flex-1 flex flex-col h-screen overflow-hidden">
+
+        <!-- Topbar -->
+        <header class="h-16 bg-white border-b border-slate-200 flex items-center justify-between px-6 shadow-sm flex-shrink-0">
+            <div class="flex items-center gap-4">
+                <button onclick="toggleSidebar()" class="text-slate-500 hover:text-blue-600 transition p-2 rounded-lg hover:bg-slate-100">
+                    <i class="fa-solid fa-bars text-lg"></i>
+                </button>
+                <div class="text-base font-semibold text-slate-800">RAB Bahan Baku</div>
+            </div>
+
+            <div class="flex items-center gap-3">
+                <div class="text-right">
+                    <span id="userName" class="block font-semibold text-sm text-slate-700">Memuat...</span>
+                    <span id="userSppgBadge" class="block text-xs text-slate-400">Aktif</span>
+                </div>
+                <div id="userAvatar" class="w-9 h-9 rounded-full bg-blue-600 text-white flex items-center justify-center font-bold text-sm shadow-sm">U</div>
+                <button id="btnLogout" class="ml-3 text-slate-400 hover:text-red-600 transition p-2 rounded-lg" title="Keluar">
+                    <i class="fa-solid fa-right-from-bracket text-lg"></i>
+                </button>
+            </div>
+        </header>
+
+        <!-- Content Area -->
+        <main class="flex-1 overflow-y-auto p-6 bg-slate-50 space-y-6">
+
+            <!-- HEADER HALAMAN & TOMBOL AKSI -->
+            <div class="flex flex-wrap justify-between items-center gap-4">
+                <div>
+                    <h2 class="text-xl font-bold text-slate-800">RAB Bahan Baku</h2>
+                    <p class="text-xs text-slate-500">Kelola transaksi & input / copy-paste massal bahan baku SPPG dari Master Barang.</p>
+                </div>
+                <div class="flex flex-wrap items-center gap-2.5">
+                    <button id="btnBulkDelete" type="button" onclick="hapusTerpilih()" class="hidden px-4 py-2 bg-red-600 text-white rounded-lg text-sm font-semibold hover:bg-red-700 transition flex items-center gap-2 shadow-sm">
+                        <i class="fa-solid fa-trash-can"></i> Hapus Terpilih (<span id="selectedCount">0</span>)
+                    </button>
+                    <button type="button" onclick="openModalUbahStatus()" class="px-4 py-2 bg-amber-500 text-white rounded-lg text-sm font-semibold hover:bg-amber-600 transition flex items-center gap-2 shadow-sm">
+                        <i class="fa-solid fa-arrows-rotate"></i> Ubah Status RAB
+                    </button>
+                    <button type="button" onclick="openModalInput()" class="px-4 py-2 bg-[#49c5b6] text-white rounded-lg text-sm font-semibold hover:bg-teal-600 transition flex items-center gap-2 shadow-sm">
+                        <i class="fa-solid fa-file-excel"></i> Input / Paste Masal
+                    </button>
+                </div>
+            </div>
+
+            <!-- PANEL MONITORING STATUS RAB PER TANGGAL -->
+            <div class="bg-white border border-slate-200 rounded-xl shadow-sm p-5">
+                <div class="flex flex-wrap justify-between items-center gap-4 pb-4 border-b border-slate-100">
+                    <div class="flex items-center gap-3">
+                        <div class="w-10 h-10 rounded-lg bg-[#49c5b6]/15 text-teal-700 flex items-center justify-center">
+                            <i class="fa-solid fa-clipboard-check text-lg"></i>
+                        </div>
+                        <div>
+                            <h3 class="text-sm font-bold text-slate-800">Panel Status RAB per Tanggal</h3>
+                            <p class="text-xs text-slate-500">Pilih tanggal untuk melihat status RAB (Draft / Final), jumlah data, dan nominal masing-masing status.</p>
+                        </div>
+                    </div>
+
+                    <div class="flex items-center gap-2.5">
+                        <label for="panelTanggalStatus" class="text-xs font-semibold text-slate-600">Pilih Tanggal:</label>
+                        <input type="date" id="panelTanggalStatus" onchange="updateStatusPanel()" class="px-3 py-1.5 border border-slate-300 rounded-lg text-xs bg-white text-slate-700 font-medium">
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mt-4">
+                    <!-- Ringkasan Status Tanggal Terpilih -->
+                    <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 flex flex-col justify-between">
+                        <div class="flex items-center justify-between">
+                            <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Status RAB Tanggal</span>
+                            <span id="panelBadgeStatus" class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-slate-200 text-slate-700">-</span>
+                        </div>
+                        <div class="mt-3">
+                            <div id="panelStatusLabel" class="text-lg font-extrabold text-slate-800">Belum Ada Data</div>
+                            <p id="panelTanggalInfo" class="text-xs text-slate-500 mt-0.5">Tanggal: -</p>
+                        </div>
+                    </div>
+
+                    <!-- Jumlah & Nominal Draft -->
+                    <div class="p-4 rounded-xl bg-amber-50/70 border border-amber-200 flex flex-col justify-between">
+                        <div class="flex items-center justify-between">
+                            <span class="text-[11px] font-bold uppercase tracking-wider text-amber-800">RAB Status Draft</span>
+                            <span id="panelCountDraft" class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-200/80 text-amber-900">0 Data</span>
+                        </div>
+                        <div class="mt-3">
+                            <div id="panelNominalDraft" class="text-lg font-extrabold text-amber-900">Rp 0</div>
+                            <p class="text-xs text-amber-700 mt-0.5">Total nominal status Draft</p>
+                        </div>
+                    </div>
+
+                    <!-- Jumlah & Nominal Final -->
+                    <div class="p-4 rounded-xl bg-emerald-50/70 border border-emerald-200 flex flex-col justify-between">
+                        <div class="flex items-center justify-between">
+                            <span class="text-[11px] font-bold uppercase tracking-wider text-emerald-800">RAB Status Final</span>
+                            <span id="panelCountFinal" class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-200/80 text-emerald-900">0 Data</span>
+                        </div>
+                        <div class="mt-3">
+                            <div id="panelNominalFinal" class="text-lg font-extrabold text-emerald-900">Rp 0</div>
+                            <p class="text-xs text-emerald-700 mt-0.5">Total nominal status Final</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- KARTU TABEL UTAMA -->
+            <div class="bg-white border border-slate-200 rounded-xl shadow-sm overflow-hidden">
+                <!-- Filter & Ringkasan Sum Jumlah -->
+                <div class="p-4 border-b border-slate-200 bg-slate-50/70 flex flex-wrap justify-between items-end gap-4">
+                    <div class="flex flex-wrap items-end gap-2.5 flex-1">
+                        <div class="w-full sm:w-56">
+                            <label for="filterKeyword" class="block text-[11px] font-semibold text-slate-600 mb-1">Cari Barang / SPPG / Kategori</label>
+                            <div class="relative">
+                                <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
+                                <input type="text" id="filterKeyword" oninput="terapkanFilter()" placeholder="Ketik kata kunci..." class="w-full pl-8 pr-3 py-1.5 border border-slate-300 rounded-lg text-xs bg-white text-slate-700">
+                            </div>
+                        </div>
+                        <div>
+                            <label for="filterStatusRab" class="block text-[11px] font-semibold text-slate-600 mb-1">Status RAB</label>
+                            <select id="filterStatusRab" onchange="terapkanFilter()" class="px-2.5 py-1.5 border border-slate-300 rounded-lg text-xs bg-white text-slate-700">
+                                <option value="">Semua Status</option>
+                                <option value="Draft">Draft</option>
+                                <option value="Final">Final</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label for="filterTanggalMulai" class="block text-[11px] font-semibold text-slate-600 mb-1">Dari Tanggal</label>
+                            <input type="date" id="filterTanggalMulai" onchange="terapkanFilter()" class="px-2.5 py-1.5 border border-slate-300 rounded-lg text-xs bg-white text-slate-700">
+                        </div>
+                        <div>
+                            <label for="filterTanggalSelesai" class="block text-[11px] font-semibold text-slate-600 mb-1">Sampai Tanggal</label>
+                            <input type="date" id="filterTanggalSelesai" onchange="terapkanFilter()" class="px-2.5 py-1.5 border border-slate-300 rounded-lg text-xs bg-white text-slate-700">
+                        </div>
+                        <button type="button" onclick="resetFilter()" title="Reset Filter" class="px-3 py-1.5 bg-white border border-slate-300 text-slate-600 hover:bg-slate-100 rounded-lg text-xs font-medium transition">
+                            <i class="fa-solid fa-rotate-left"></i>
+                        </button>
+                    </div>
+
+                    <div class="text-right">
+                        <span id="totalRecordInfo" class="block text-xs text-slate-500">Memuat data...</span>
+                        <span id="totalSumJumlah" class="text-lg font-extrabold text-emerald-600">Rp 0</span>
+                    </div>
+                </div>
+
+                <!-- Tabel Data -->
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="border-b border-slate-200 text-[11px] font-bold text-slate-600 uppercase bg-slate-100">
+                                <th class="p-3 w-10 text-center">
+                                    <input type="checkbox" id="checkAll" onchange="toggleSelectAll(this)" class="w-4 h-4 rounded border-slate-300 text-blue-600 cursor-pointer">
+                                </th>
+                                <th class="p-3">ID RAB</th>
+                                <th class="p-3">ID Barang</th>
+                                <th class="p-3">ID SPPG</th>
+                                <th class="p-3">Tanggal</th>
+                                <th class="p-3">Nama Barang</th>
+                                <th class="p-3 text-right">Quantity</th>
+                                <th class="p-3">Satuan</th>
+                                <th class="p-3">Jenis Barang</th>
+                                <th class="p-3">Kategori Barang</th>
+                                <th class="p-3">Kategori LPDH</th>
+                                <th class="p-3 text-right">Harga Satuan</th>
+                                <th class="p-3 text-right">Jumlah (Rp)</th>
+                                <th class="p-3 text-center">Status RAB</th>
+                                <th class="p-3">Tgl Update Harga</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tabelRAB" class="text-xs text-slate-700 divide-y divide-slate-100">
+                            <tr>
+                                <td colspan="15" class="p-6 text-center text-slate-400">Memuat data dari database...</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- MODAL UBAH STATUS RAB (MODE VIEW SEMUA DATA + JUMLAH NOMINAL) -->
+    <div id="modalUbahStatus" class="fixed inset-0 bg-black/50 hidden flex items-center justify-center z-50 p-3 overflow-y-auto">
+        <div class="bg-white rounded-xl shadow-2xl w-full max-w-6xl overflow-hidden my-4 flex flex-col max-h-[90vh]">
+            <!-- Header Modal -->
+            <div class="px-5 py-3.5 bg-amber-500 text-white flex justify-between items-center flex-shrink-0">
+                <h3 class="font-bold text-sm flex items-center gap-2">
+                    <i class="fa-solid fa-arrows-rotate"></i> Ubah Status RAB Bahan Baku
+                </h3>
+                <button type="button" onclick="closeModalUbahStatus()" class="text-white/80 hover:text-white">
+                    <i class="fa-solid fa-xmark text-lg"></i>
+                </button>
+            </div>
+
+            <!-- Body Modal -->
+            <form id="formUbahStatus" class="p-5 space-y-4 overflow-y-auto flex-1">
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4 p-3.5 bg-slate-50 border border-slate-200 rounded-xl items-end">
+                    <div>
+                        <label for="statusModalTanggal" class="block text-xs font-semibold text-slate-600 mb-1">Tanggal RAB</label>
+                        <input type="date" id="statusModalTanggal" onchange="renderModalStatusList()" class="w-full px-3 py-1.5 border border-slate-300 rounded-lg text-xs bg-white text-slate-700">
+                    </div>
+                    <div>
+                        <label for="statusBaruTujuan" class="block text-xs font-semibold text-slate-600 mb-1">Ubah Status Menjadi</label>
+                        <select id="statusBaruTujuan" class="w-full px-3 py-1.5 border border-slate-300 rounded-lg text-xs bg-white text-slate-700 font-semibold">
+                            <option value="Final">Final</option>
+                            <option value="Draft">Draft</option>
+                        </select>
+                    </div>
+                    <div class="p-2.5 rounded-lg bg-emerald-50 border border-emerald-200 text-right">
+                        <span class="block text-[11px] font-semibold text-emerald-700 uppercase">Jumlah Nominal (Tanggal Ini)</span>
+                        <span id="modalStatusSumNominal" class="text-base font-extrabold text-emerald-800">Rp 0</span>
+                    </div>
+                </div>
+
+                <!-- Daftar Semua Data Tanggal Terpilih (Mode View / Read-Only) -->
+                <div class="overflow-x-auto border border-slate-200 rounded-lg bg-white">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="border-b border-slate-200 text-[11px] font-bold text-slate-600 uppercase bg-slate-100">
+                                <th class="p-2.5">No</th>
+                                <th class="p-2.5">ID RAB</th>
+                                <th class="p-2.5">ID Barang</th>
+                                <th class="p-2.5">ID SPPG</th>
+                                <th class="p-2.5">Tanggal</th>
+                                <th class="p-2.5">Nama Barang</th>
+                                <th class="p-2.5 text-right">Qty</th>
+                                <th class="p-2.5">Satuan</th>
+                                <th class="p-2.5 text-right">Harga Satuan</th>
+                                <th class="p-2.5 text-right">Nominal (Jumlah)</th>
+                                <th class="p-2.5 text-center">Status Saat Ini</th>
+                            </tr>
+                        </thead>
+                        <tbody id="modalStatusTableBody" class="text-xs text-slate-700 divide-y divide-slate-100">
+                            <tr>
+                                <td colspan="11" class="p-5 text-center text-slate-400">Memuat data...</td>
+                            </tr>
+                        </tbody>
+                        <tfoot>
+                            <tr class="bg-slate-50 border-t-2 border-slate-200 font-bold text-xs text-slate-800">
+                                <td colspan="9" class="p-3 text-right uppercase">Jumlah Keseluruhan Nominal</td>
+                                <td id="modalStatusFooterNominal" class="p-3 text-right text-emerald-700 font-extrabold">Rp 0</td>
+                                <td id="modalStatusFooterCount" class="p-3 text-center text-slate-600">0 Baris</td>
+                            </tr>
+                        </tfoot>
+                    </table>
+                </div>
+
+                <!-- Footer Modal -->
+                <div class="flex justify-end gap-2.5 pt-3 border-t border-slate-200">
+                    <button type="button" onclick="closeModalUbahStatus()" class="px-4 py-2 bg-slate-200 text-slate-700 rounded-lg text-xs font-semibold hover:bg-slate-300 transition">Batal</button>
+                    <button type="submit" id="btnSimpanStatusRab" class="px-4 py-2 bg-amber-500 text-white rounded-lg text-xs font-semibold hover:bg-amber-600 transition flex items-center gap-1.5">
+                        <i class="fa-solid fa-check"></i> Simpan Perubahan Status
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL INPUT & COPY-PASTE MASAL EXCEL -->
+    <div id="modalTambahRAB" class="fixed inset-0 bg-black/50 hidden flex items-center justify-center z-50 p-3 overflow-y-auto">
+        <div class="bg-white rounded-xl shadow-2xl w-full max-w-[96vw] overflow-hidden my-4 flex flex-col max-h-[92vh]">
+            <!-- Header Modal -->
+            <div class="px-5 py-3.5 bg-[#49c5b6] text-white flex justify-between items-center flex-shrink-0">
+                <h3 class="font-bold text-sm flex items-center gap-2">
+                    <i class="fa-solid fa-file-excel"></i> Input Massal RAB Bahan Baku (Copy-Paste Excel)
+                </h3>
+                <button type="button" onclick="closeModalInput()" class="text-white/80 hover:text-white">
+                    <i class="fa-solid fa-xmark text-lg"></i>
+                </button>
+            </div>
+
+            <!-- Body Modal -->
+            <div class="p-5 space-y-4 overflow-y-auto flex-1">
+                <!-- Pengaturan ID SPPG, Tanggal Transaksi & Status RAB -->
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4 p-3.5 bg-slate-50 border border-slate-200 rounded-xl">
+                    <div>
+                        <label for="input_idsppg" class="block text-xs font-semibold text-slate-600 mb-1">ID SPPG</label>
+                        <input type="text" id="input_idsppg" placeholder="Contoh: VVJW3C8J" required class="w-full px-3 py-1.5 border border-slate-300 rounded-lg text-xs bg-white text-slate-700 font-mono">
+                    </div>
+                    <div>
+                        <label for="input_tanggal" class="block text-xs font-semibold text-slate-600 mb-1">Tanggal Transaksi (Wajib diisi sebelum input/paste barang)</label>
+                        <input type="date" id="input_tanggal" required onchange="validasiUlangGrid()" class="w-full px-3 py-1.5 border border-slate-300 rounded-lg text-xs bg-white text-slate-700">
+                    </div>
+                    <div>
+                        <label for="input_statusrab" class="block text-xs font-semibold text-slate-600 mb-1">Status RAB Awal</label>
+                        <select id="input_statusrab" class="w-full px-3 py-1.5 border border-slate-300 rounded-lg text-xs bg-white text-slate-700 font-medium">
+                            <option value="Draft" selected>Draft</option>
+                            <option value="Final">Final</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Panel Count Baris & Sum Jumlah -->
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                    <div class="p-3.5 rounded-xl bg-gradient-to-r from-sky-500 to-blue-700 text-white flex justify-between items-center shadow-sm">
+                        <span class="text-xs font-semibold uppercase tracking-wider"><i class="fa-solid fa-list-ol mr-1.5"></i> Count Baris Data</span>
+                        <span id="modalCountData" class="text-lg font-extrabold">0</span>
+                    </div>
+                    <div class="p-3.5 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-700 text-white flex justify-between items-center shadow-sm">
+                        <span class="text-xs font-semibold uppercase tracking-wider"><i class="fa-solid fa-rupiah-sign mr-1.5"></i> Sum Jumlah</span>
+                        <span id="modalSumJumlah" class="text-lg font-extrabold">Rp 0</span>
+                    </div>
+                </div>
+
+                <div class="flex flex-wrap justify-between items-center gap-2">
+                    <p class="text-xs text-slate-500">
+                        <i class="fa-solid fa-circle-info text-[#49c5b6] mr-1"></i>
+                        Pastikan <strong>Tanggal Transaksi</strong> sudah terisi, lalu <strong>Paste (Ctrl+V)</strong> dari Excel pada kolom <strong>Nama Barang</strong> & <strong>Quantity</strong>.
+                    </p>
+                    <button type="button" onclick="tambahBarisGrid()" class="px-3 py-1 bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 rounded-lg text-xs font-semibold transition">
+                        <i class="fa-solid fa-plus mr-1"></i> Tambah Baris
+                    </button>
+                </div>
+
+                <!-- Grid Excel Editable -->
+                <div class="overflow-x-auto border border-slate-300 rounded-lg bg-white" style="max-height: 380px; overflow-y: auto;">
+                    <table class="excel-grid text-xs">
+                        <thead class="bg-slate-200 text-slate-800 sticky top-0 z-10">
+                            <tr>
+                                <th class="w-9 text-center">#</th>
+                                <th class="w-28">ID Barang</th>
+                                <th class="w-48">Nama Barang <span class="text-red-500">*</span></th>
+                                <th class="w-24">Quantity <span class="text-red-500">*</span></th>
+                                <th class="w-20">Satuan</th>
+                                <th class="w-28">Jenis Barang</th>
+                                <th class="w-28">Kat. Barang</th>
+                                <th class="w-28">Kat. LPDH</th>
+                                <th class="w-28 text-right">Harga Satuan</th>
+                                <th class="w-28 text-right">Jumlah</th>
+                                <th class="w-28 text-center">Tgl Update</th>
+                                <th class="w-10 text-center">Hapus</th>
+                            </tr>
+                        </thead>
+                        <tbody id="excelGridBody"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Footer Modal -->
+            <div class="px-5 py-3.5 bg-slate-50 border-t border-slate-200 flex justify-end gap-2.5 flex-shrink-0">
+                <button type="button" onclick="closeModalInput()" class="px-4 py-2 bg-slate-200 text-slate-700 rounded-lg text-xs font-semibold hover:bg-slate-300 transition">Batal</button>
+                <button type="button" id="btnSimpanMassal" onclick="simpanDataMassal()" class="px-4 py-2 bg-emerald-600 text-white rounded-lg text-xs font-semibold hover:bg-emerald-700 transition flex items-center gap-1.5">
+                    <i class="fa-solid fa-cloud-arrow-up"></i> Simpan Semua ke Database
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Scripts -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="../js/supabaseClient.js"></script>
+    <script>
+        let globalRAB = [];
+        let masterBarangList = [];
+        let currentUserProfile = null;
+
+        function formatRupiah(angka) {
+            return new Intl.NumberFormat('id-ID', {
+                style: 'currency',
+                currency: 'IDR',
+                minimumFractionDigits: 0,
+                maximumFractionDigits: 2
+            }).format(Number(angka) || 0);
+        }
+
+        function formatTanggal(dateStr) {
+            if (!dateStr) return '-';
+            const clean = String(dateStr).split('T')[0];
+            const [y, m, d] = clean.split('-');
+            if (!y || !m || !d) return dateStr;
+            return `${d}/${m}/${y}`;
+        }
+
+        function todayJakarta() {
+            const parts = new Intl.DateTimeFormat('en-CA', {
+                timeZone: 'Asia/Jakarta',
+                year: 'numeric',
+                month: '2-digit',
+                day: '2-digit'
+            }).formatToParts(new Date());
+            const y = parts.find(p => p.type === 'year').value;
+            const m = parts.find(p => p.type === 'month').value;
+            const d = parts.find(p => p.type === 'day').value;
+            return `${y}-${m}-${d}`;
+        }
+
+        function renderStatusBadge(status) {
+            const normalized = (status || 'Draft').toLowerCase();
+            if (normalized === 'final') {
+                return `<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800">Final</span>`;
+            }
+            return `<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-800">Draft</span>`;
+        }
+
+        async function resolveUserContext(session) {
+            const email = session.user.email || '';
+            const fallbackName = email ? email.split('@')[0] : 'User';
+
+            let role = session.user.user_metadata?.role || session.user.app_metadata?.role || '';
+            let idsppg = session.user.user_metadata?.idsppg || session.user.app_metadata?.idsppg || '';
+            let nama = session.user.user_metadata?.nama || fallbackName;
+
+            try {
+                const { data: petugas } = await _supabase
+                    .from('master_petugas')
+                    .select('nama, role, idsppg')
+                    .eq('email', email)
+                    .maybeSingle();
+
+                if (petugas) {
+                    nama = petugas.nama || nama;
+                    role = petugas.role || role;
+                    idsppg = petugas.idsppg || idsppg;
+                }
+            } catch (_) {}
+
+            return {
+                id: session.user.id,
+                email,
+                nama,
+                role: (role || '').toLowerCase(),
+                idsppg: idsppg || ''
+            };
+        }
+
+        async function checkAuthAndLoad() {
+            const { data: { session } } = await _supabase.auth.getSession();
+            if (!session) {
+                window.location.href = '../index.html';
+                return;
+            }
+
+            currentUserProfile = await resolveUserContext(session);
+            document.getElementById('userName').textContent = currentUserProfile.nama;
+            document.getElementById('userAvatar').textContent = currentUserProfile.nama.charAt(0).toUpperCase();
+
+            if (currentUserProfile.idsppg) {
+                document.getElementById('userSppgBadge').textContent = `SPPG: ${currentUserProfile.idsppg}`;
+                document.getElementById('input_idsppg').value = currentUserProfile.idsppg;
+            }
+
+            const today = todayJakarta();
+            document.getElementById('input_tanggal').value = today;
+            document.getElementById('panelTanggalStatus').value = today;
+            document.getElementById('statusModalTanggal').value = today;
+
+            await loadMasterBarang();
+            await loadDataRAB();
+        }
+
+        async function loadMasterBarang() {
+            const { data, error } = await _supabase
+                .from('master_barang')
+                .select('*')
+                .eq('is_deleted', false);
+
+            if (!error && data) {
+                masterBarangList = data;
+            }
+        }
+
+        async function loadDataRAB() {
+            const tbody = document.getElementById('tabelRAB');
+            document.getElementById('checkAll').checked = false;
+            updateBulkDeleteButton();
+
+            let query = _supabase
+                .from('rab_bahan_baku')
+                .select('*')
+                .eq('is_deleted', false)
+                .order('tanggal', { ascending: false })
+                .order('idrab', { ascending: false });
+
+            if (
+                currentUserProfile &&
+                !['superuser', 'plokeuangan'].includes(currentUserProfile.role) &&
+                currentUserProfile.idsppg
+            ) {
+                query = query.eq('idsppg', currentUserProfile.idsppg);
+            }
+
+            const { data, error } = await query;
+
+            if (error) {
+                tbody.innerHTML = `<tr><td colspan="15" class="p-6 text-center text-red-500">Gagal memuat data: ${error.message}</td></tr>`;
+                document.getElementById('totalRecordInfo').textContent = 'Error';
+                updateStatusPanel();
+                return;
+            }
+
+            globalRAB = data || [];
+            updateStatusPanel();
+            terapkanFilter();
+        }
+
+        function updateStatusPanel() {
+            const selectedDate = document.getElementById('panelTanggalStatus').value;
+            const badgeEl = document.getElementById('panelBadgeStatus');
+            const labelEl = document.getElementById('panelStatusLabel');
+            const tglInfoEl = document.getElementById('panelTanggalInfo');
+            const countDraftEl = document.getElementById('panelCountDraft');
+            const nominalDraftEl = document.getElementById('panelNominalDraft');
+            const countFinalEl = document.getElementById('panelCountFinal');
+            const nominalFinalEl = document.getElementById('panelNominalFinal');
+
+            tglInfoEl.textContent = `Tanggal: ${selectedDate ? formatTanggal(selectedDate) : '-'}`;
+
+            if (!selectedDate) {
+                badgeEl.className = 'px-2.5 py-0.5 rounded-full text-xs font-bold bg-slate-200 text-slate-700';
+                badgeEl.textContent = '-';
+                labelEl.textContent = 'Pilih Tanggal';
+                countDraftEl.textContent = '0 Data';
+                nominalDraftEl.textContent = 'Rp 0';
+                countFinalEl.textContent = '0 Data';
+                nominalFinalEl.textContent = 'Rp 0';
+                return;
+            }
+
+            const rowsOnDate = globalRAB.filter(item => item.tanggal && String(item.tanggal).split('T')[0] === selectedDate);
+
+            let countDraft = 0;
+            let nominalDraft = 0;
+            let countFinal = 0;
+            let nominalFinal = 0;
+
+            rowsOnDate.forEach(item => {
+                const status = (item.statusrab || 'Draft').toLowerCase();
+                const nominal = parseFloat(item.jumlah) || 0;
+                if (status === 'final') {
+                    countFinal++;
+                    nominalFinal += nominal;
+                } else {
+                    countDraft++;
+                    nominalDraft += nominal;
+                }
+            });
+
+            countDraftEl.textContent = `${countDraft.toLocaleString('id-ID')} Data`;
+            nominalDraftEl.textContent = formatRupiah(nominalDraft);
+            countFinalEl.textContent = `${countFinal.toLocaleString('id-ID')} Data`;
+            nominalFinalEl.textContent = formatRupiah(nominalFinal);
+
+            if (rowsOnDate.length === 0) {
+                badgeEl.className = 'px-2.5 py-0.5 rounded-full text-xs font-bold bg-slate-200 text-slate-700';
+                badgeEl.textContent = 'Kosong';
+                labelEl.textContent = 'Belum Ada Data';
+            } else if (countDraft > 0 && countFinal > 0) {
+                badgeEl.className = 'px-2.5 py-0.5 rounded-full text-xs font-bold bg-blue-100 text-blue-800';
+                badgeEl.textContent = 'Draft & Final';
+                labelEl.textContent = 'Campuran (Draft & Final)';
+            } else if (countFinal > 0) {
+                badgeEl.className = 'px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800';
+                badgeEl.textContent = 'Final';
+                labelEl.textContent = 'RAB Final';
+            } else {
+                badgeEl.className = 'px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-100 text-amber-800';
+                badgeEl.textContent = 'Draft';
+                labelEl.textContent = 'RAB Draft';
+            }
+        }
+
+        function terapkanFilter() {
+            const keyword = document.getElementById('filterKeyword').value.toLowerCase().trim();
+            const statusFilter = document.getElementById('filterStatusRab').value;
+            const tglMulai = document.getElementById('filterTanggalMulai').value;
+            const tglSelesai = document.getElementById('filterTanggalSelesai').value;
+
+            if (tglMulai && !tglSelesai) {
+                document.getElementById('panelTanggalStatus').value = tglMulai;
+                updateStatusPanel();
+            }
+
+            const filtered = globalRAB.filter(item => {
+                const nama = (item.namabarang || '').toLowerCase();
+                const sppg = (item.idsppg || '').toLowerCase();
+                const idrab = (item.idrab || '').toLowerCase();
+                const jenis = (item.jenisbarang || '').toLowerCase();
+                const katBarang = (item.kategoribarang || '').toLowerCase();
+                const katLpdh = (item.kategorilpdh || '').toLowerCase();
+                const itemStatus = (item.statusrab || 'Draft').toLowerCase();
+
+                const matchKeyword = !keyword ||
+                    nama.includes(keyword) ||
+                    sppg.includes(keyword) ||
+                    idrab.includes(keyword) ||
+                    jenis.includes(keyword) ||
+                    katBarang.includes(keyword) ||
+                    katLpdh.includes(keyword);
+
+                const matchStatus = !statusFilter || itemStatus === statusFilter.toLowerCase();
+
+                let matchTanggal = true;
+                if (tglMulai || tglSelesai) {
+                    if (!item.tanggal) {
+                        matchTanggal = false;
+                    } else {
+                        const itemDate = String(item.tanggal).split('T')[0];
+                        if (tglMulai && itemDate < tglMulai) matchTanggal = false;
+                        if (tglSelesai && itemDate > tglSelesai) matchTanggal = false;
+                    }
+                }
+
+                return matchKeyword && matchStatus && matchTanggal;
+            });
+
+            renderTabelUtama(filtered);
+        }
+
+        function resetFilter() {
+            document.getElementById('filterKeyword').value = '';
+            document.getElementById('filterStatusRab').value = '';
+            document.getElementById('filterTanggalMulai').value = '';
+            document.getElementById('filterTanggalSelesai').value = '';
+            terapkanFilter();
+        }
+
+        function renderTabelUtama(dataList) {
+            const tbody = document.getElementById('tabelRAB');
+            const totalInfo = document.getElementById('totalRecordInfo');
+            const totalSumEl = document.getElementById('totalSumJumlah');
+            document.getElementById('checkAll').checked = false;
+
+            if (!dataList || dataList.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="15" class="p-6 text-center text-slate-400">Tidak ada data RAB bahan baku yang sesuai.</td></tr>`;
+                totalInfo.textContent = '0 transaksi';
+                totalSumEl.textContent = 'Rp 0';
+                updateBulkDeleteButton();
+                return;
+            }
+
+            const grandTotal = dataList.reduce((sum, item) => sum + (parseFloat(item.jumlah) || 0), 0);
+
+            totalInfo.textContent = `Menampilkan ${dataList.length} transaksi`;
+            totalSumEl.textContent = formatRupiah(grandTotal);
+
+            tbody.innerHTML = '';
+            dataList.forEach(item => {
+                const tr = document.createElement('tr');
+                tr.className = 'hover:bg-slate-50 transition';
+                tr.innerHTML = `
+                    <td class="p-3 text-center">
+                        <input type="checkbox" value="${item.idrab}" onchange="updateBulkDeleteButton()" class="row-checkbox w-4 h-4 rounded border-slate-300 text-blue-600 cursor-pointer">
+                    </td>
+                    <td class="p-3 font-mono font-semibold text-slate-700">${item.idrab || '-'}</td>
+                    <td class="p-3 font-mono text-slate-600">${item.idmasterbarang || '-'}</td>
+                    <td class="p-3 font-mono text-slate-600">${item.idsppg || '-'}</td>
+                    <td class="p-3 text-slate-600">${formatTanggal(item.tanggal)}</td>
+                    <td class="p-3 font-semibold text-slate-800">${item.namabarang || '-'}</td>
+                    <td class="p-3 text-right font-medium text-slate-700">${Number(item.quantity || 0).toLocaleString('id-ID')}</td>
+                    <td class="p-3 text-slate-600">${item.satuan || '-'}</td>
+                    <td class="p-3 text-slate-600">${item.jenisbarang || '-'}</td>
+                    <td class="p-3 text-slate-600">${item.kategoribarang || '-'}</td>
+                    <td class="p-3 text-slate-600">${item.kategorilpdh || '-'}</td>
+                    <td class="p-3 text-right text-slate-700">${formatRupiah(item.hargasatuan)}</td>
+                    <td class="p-3 text-right font-bold text-emerald-700">${formatRupiah(item.jumlah)}</td>
+                    <td class="p-3 text-center">${renderStatusBadge(item.statusrab)}</td>
+                    <td class="p-3 text-slate-500">${formatTanggal(item.tanggalupadateharga)}</td>
+                `;
+                tbody.appendChild(tr);
+            });
+
+            updateBulkDeleteButton();
+        }
+
+        function toggleSelectAll(masterCheckbox) {
+            document.querySelectorAll('.row-checkbox').forEach(cb => {
+                cb.checked = masterCheckbox.checked;
+            });
+            updateBulkDeleteButton();
+        }
+
+        function updateBulkDeleteButton() {
+            const checkedBoxes = document.querySelectorAll('.row-checkbox:checked');
+            const totalBoxes = document.querySelectorAll('.row-checkbox');
+            const btnBulkDelete = document.getElementById('btnBulkDelete');
+            const selectedCount = document.getElementById('selectedCount');
+            const checkAll = document.getElementById('checkAll');
+
+            selectedCount.textContent = checkedBoxes.length;
+            if (checkedBoxes.length > 0) {
+                btnBulkDelete.classList.remove('hidden');
+            } else {
+                btnBulkDelete.classList.add('hidden');
+            }
+
+            checkAll.checked = totalBoxes.length > 0 && checkedBoxes.length === totalBoxes.length;
+        }
+
+        async function hapusTerpilih() {
+            const checkedBoxes = document.querySelectorAll('.row-checkbox:checked');
+            if (checkedBoxes.length === 0) {
+                alert('Pilih minimal satu data RAB yang ingin dihapus!');
+                return;
+            }
+
+            if (!confirm(`Apakah Anda yakin ingin menghapus ${checkedBoxes.length} data RAB yang dipilih?`)) return;
+
+            const idsToDelete = Array.from(checkedBoxes).map(cb => cb.value);
+            const userId = (await _supabase.auth.getUser()).data.user?.id || null;
+
+            const { error } = await _supabase
+                .from('rab_bahan_baku')
+                .update({
+                    is_deleted: true,
+                    deleted_at: new Date().toISOString(),
+                    deleted_by: userId
+                })
+                .in('idrab', idsToDelete);
+
+            if (error) {
+                alert('Gagal menghapus data terpilih: ' + error.message);
+                return;
+            }
+
+            await loadDataRAB();
+            alert('Data terpilih berhasil dihapus!');
+        }
+
+        /* ================= MODAL UBAH STATUS RAB ================= */
+        function openModalUbahStatus() {
+            const panelDate = document.getElementById('panelTanggalStatus').value || todayJakarta();
+            document.getElementById('statusModalTanggal').value = panelDate;
+            renderModalStatusList();
+            document.getElementById('modalUbahStatus').classList.remove('hidden');
+        }
+
+        function closeModalUbahStatus() {
+            document.getElementById('modalUbahStatus').classList.add('hidden');
+        }
+
+        function getRowsByDate(dateStr) {
+            if (!dateStr) return [];
+            return globalRAB.filter(item => item.tanggal && String(item.tanggal).split('T')[0] === dateStr);
+        }
+
+        function renderModalStatusList() {
+            const dateStr = document.getElementById('statusModalTanggal').value;
+            const tbody = document.getElementById('modalStatusTableBody');
+            const sumTopEl = document.getElementById('modalStatusSumNominal');
+            const sumFootEl = document.getElementById('modalStatusFooterNominal');
+            const countFootEl = document.getElementById('modalStatusFooterCount');
+
+            const rows = getRowsByDate(dateStr);
+            const totalNominal = rows.reduce((sum, item) => sum + (parseFloat(item.jumlah) || 0), 0);
+
+            sumTopEl.textContent = formatRupiah(totalNominal);
+            sumFootEl.textContent = formatRupiah(totalNominal);
+            countFootEl.textContent = `${rows.length.toLocaleString('id-ID')} Baris`;
+
+            if (rows.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="11" class="p-6 text-center text-slate-400">Tidak ada data RAB Bahan Baku pada tanggal ${formatTanggal(dateStr)}.</td></tr>`;
+                return;
+            }
+
+            tbody.innerHTML = '';
+            rows.forEach((item, idx) => {
+                const tr = document.createElement('tr');
+                tr.className = 'hover:bg-slate-50';
+                tr.innerHTML = `
+                    <td class="p-2.5 text-slate-500">${idx + 1}</td>
+                    <td class="p-2.5 font-mono font-semibold text-slate-700">${item.idrab || '-'}</td>
+                    <td class="p-2.5 font-mono text-slate-600">${item.idmasterbarang || '-'}</td>
+                    <td class="p-2.5 font-mono text-slate-600">${item.idsppg || '-'}</td>
+                    <td class="p-2.5 text-slate-600">${formatTanggal(item.tanggal)}</td>
+                    <td class="p-2.5 font-semibold text-slate-800">${item.namabarang || '-'}</td>
+                    <td class="p-2.5 text-right">${Number(item.quantity || 0).toLocaleString('id-ID')}</td>
+                    <td class="p-2.5 text-slate-600">${item.satuan || '-'}</td>
+                    <td class="p-2.5 text-right">${formatRupiah(item.hargasatuan)}</td>
+                    <td class="p-2.5 text-right font-bold text-emerald-700">${formatRupiah(item.jumlah)}</td>
+                    <td class="p-2.5 text-center">${renderStatusBadge(item.statusrab)}</td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        document.getElementById('formUbahStatus').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const dateStr = document.getElementById('statusModalTanggal').value;
+            const targetStatus = document.getElementById('statusBaruTujuan').value;
+
+            if (!dateStr) {
+                alert('Pilih tanggal RAB terlebih dahulu!');
+                return;
+            }
+
+            const rows = getRowsByDate(dateStr);
+            if (rows.length === 0) {
+                alert('Tidak ada data RAB pada tanggal tersebut untuk diubah statusnya.');
+                return;
+            }
+
+            const idsToUpdate = rows.map(r => r.idrab);
+            const userId = (await _supabase.auth.getUser()).data.user?.id || null;
+
+            const btnSave = document.getElementById('btnSimpanStatusRab');
+            btnSave.disabled = true;
+            btnSave.innerHTML = '<i class="fa-solid fa-spinner fa-spin mr-1"></i> Menyimpan...';
+
+            const { error } = await _supabase
+                .from('rab_bahan_baku')
+                .update({
+                    statusrab: targetStatus,
+                    edit_at: new Date().toISOString(),
+                    edit_by: userId
+                })
+                .in('idrab', idsToUpdate);
+
+            btnSave.disabled = false;
+            btnSave.innerHTML = '<i class="fa-solid fa-check"></i> Simpan Perubahan Status';
+
+            if (error) {
+                alert('Gagal mengubah status RAB: ' + error.message);
+                return;
+            }
+
+            document.getElementById('panelTanggalStatus').value = dateStr;
+            closeModalUbahStatus();
+            await loadDataRAB();
+            alert(`Status ${idsToUpdate.length} data RAB tanggal ${formatTanggal(dateStr)} berhasil diubah menjadi ${targetStatus}!`);
+        });
+
+        /* ================= MODAL INPUT MASAL EXCEL ================= */
+        function openModalInput() {
+            document.getElementById('input_tanggal').value = todayJakarta();
+            if (currentUserProfile?.idsppg && !document.getElementById('input_idsppg').value) {
+                document.getElementById('input_idsppg').value = currentUserProfile.idsppg;
+            }
+            inisialisasiGridExcel(10);
+            document.getElementById('modalTambahRAB').classList.remove('hidden');
+        }
+
+        function closeModalInput() {
+            document.getElementById('modalTambahRAB').classList.add('hidden');
+        }
+
+        function inisialisasiGridExcel(jumlahBaris = 10) {
+            const tbody = document.getElementById('excelGridBody');
+            tbody.innerHTML = '';
+            for (let i = 0; i < jumlahBaris; i++) {
+                tambahBarisGrid();
+            }
+            updateStatistikModal();
+        }
+
+        function tambahBarisGrid() {
+            const tbody = document.getElementById('excelGridBody');
+            const rowCount = tbody.rows.length + 1;
+            const tr = document.createElement('tr');
+            tr.innerHTML = `
+                <td class="text-center text-slate-400 font-semibold">${rowCount}</td>
+                <td><input type="text" class="grid-input bg-slate-50 font-mono idmasterbarang" readonly placeholder="-"></td>
+                <td><input type="text" class="grid-input namabarang" placeholder="Ketik / Paste..." oninput="autoisiBarang(this)" onpaste="handleMultiPaste(event, this, 0)"></td>
+                <td><input type="number" step="any" min="0" class="grid-input quantity" placeholder="0" oninput="hitungBaris(this)" onpaste="handleMultiPaste(event, this, 1)"></td>
+                <td><input type="text" class="grid-input bg-slate-50 satuan" readonly placeholder="-"></td>
+                <td><input type="text" class="grid-input bg-slate-50 jenisbarang" readonly placeholder="-"></td>
+                <td><input type="text" class="grid-input bg-slate-50 kategoribarang" readonly placeholder="-"></td>
+                <td><input type="text" class="grid-input bg-slate-50 kategorilpdh" readonly placeholder="-"></td>
+                <td><input type="text" class="grid-input bg-slate-50 text-right hargasatuan" readonly value="0"></td>
+                <td><input type="text" class="grid-input bg-slate-50 text-right font-bold text-emerald-700 jumlah" readonly value="0"></td>
+                <td><input type="text" class="grid-input bg-slate-50 text-center tanggalupdateharga" readonly placeholder="-"></td>
+                <td class="text-center">
+                    <button type="button" onclick="hapusBarisGrid(this)" class="text-red-500 hover:text-red-700">
+                        <i class="fa-solid fa-circle-xmark"></i>
+                    </button>
+                </td>
+            `;
+            tbody.appendChild(tr);
+            updateStatistikModal();
+        }
+
+        function hapusBarisGrid(btn) {
+            btn.closest('tr').remove();
+            reorderNomorGrid();
+            updateStatistikModal();
+        }
+
+        function reorderNomorGrid() {
+            document.querySelectorAll('#excelGridBody tr').forEach((tr, index) => {
+                tr.cells[0].textContent = index + 1;
+            });
+        }
+
+        function updateStatistikModal() {
+            const rows = document.querySelectorAll('#excelGridBody tr');
+            let activeCount = 0;
+            let sumJumlah = 0;
+
+            rows.forEach(row => {
+                const nama = row.querySelector('.namabarang').value.trim();
+                const qty = parseFloat(row.querySelector('.quantity').value) || 0;
+                const jumlahVal = parseFloat(row.querySelector('.jumlah').value) || 0;
+                if (nama !== '' || qty > 0) activeCount++;
+                sumJumlah += jumlahVal;
+            });
+
+            document.getElementById('modalCountData').textContent = activeCount.toLocaleString('id-ID');
+            document.getElementById('modalSumJumlah').textContent = formatRupiah(sumJumlah);
+        }
+
+        function validasiUlangGrid() {
+            document.querySelectorAll('#excelGridBody tr').forEach(row => {
+                const inputNama = row.querySelector('.namabarang');
+                if (inputNama.value.trim() !== '') {
+                    autoisiBarang(inputNama);
+                }
+            });
+        }
+
+        function cariHargaPalingSesuai(namaBarang, tanggalTransaksiStr) {
+            if (!tanggalTransaksiStr || !namaBarang) return null;
+            const tglTrans = new Date(tanggalTransaksiStr);
+
+            const matchedHistory = masterBarangList.filter(item => {
+                const namaMaster = (item.namabarang || '').trim().toLowerCase();
+                if (namaMaster !== namaBarang.toLowerCase()) return false;
+                const tglUpdateRaw = item.tanggalupdateharga || item.tanggalupadateharga;
+                if (!tglUpdateRaw) return true;
+                return new Date(tglUpdateRaw) <= tglTrans;
+            });
+
+            if (matchedHistory.length === 0) return null;
+
+            matchedHistory.sort((a, b) => {
+                const dA = new Date(a.tanggalupdateharga || a.tanggalupadateharga || 0);
+                const dB = new Date(b.tanggalupdateharga || b.tanggalupadateharga || 0);
+                return dB - dA;
+            });
+
+            return matchedHistory[0];
+        }
+
+        function autoisiBarang(inputElement) {
+            const row = inputElement.closest('tr');
+            const keyword = inputElement.value.trim().toLowerCase();
+            const tglTransStr = document.getElementById('input_tanggal').value;
+
+            if (!tglTransStr && keyword !== '') {
+                alert('Silakan isi Tanggal Transaksi terlebih dahulu!');
+                inputElement.value = '';
+                return;
+            }
+
+            const matched = cariHargaPalingSesuai(keyword, tglTransStr);
+
+            if (matched) {
+                const tglHargaRaw = matched.tanggalupdateharga || matched.tanggalupadateharga || '';
+                row.querySelector('.idmasterbarang').value = matched.idmasterbarang || matched.idbarang || '';
+                row.querySelector('.satuan').value = matched.satuan || '';
+                row.querySelector('.jenisbarang').value = matched.jenisbarang || matched.jenisbelanja || '';
+                row.querySelector('.kategoribarang').value = matched.kategoribarang || matched.kategoribahan || '';
+                row.querySelector('.kategorilpdh').value = matched.kategorilpdh || '';
+                row.querySelector('.hargasatuan').value = matched.hargasatuan || 0;
+                row.querySelector('.tanggalupdateharga').value = tglHargaRaw ? String(tglHargaRaw).split('T')[0] : '';
+                row.dataset.tanggalharga = tglHargaRaw;
+
+                hitungBaris(inputElement);
+            } else {
+                row.querySelector('.idmasterbarang').value = '';
+                row.querySelector('.satuan').value = '';
+                row.querySelector('.jenisbarang').value = '';
+                row.querySelector('.kategoribarang').value = '';
+                row.querySelector('.kategorilpdh').value = '';
+                row.querySelector('.hargasatuan').value = '0';
+                row.querySelector('.jumlah').value = '0';
+                row.querySelector('.tanggalupdateharga').value = '';
+                delete row.dataset.tanggalharga;
+                updateStatistikModal();
+            }
+        }
+
+        function hitungBaris(element) {
+            const row = element.closest('tr');
+            const quantity = parseFloat(row.querySelector('.quantity').value) || 0;
+            const harga = parseFloat(row.querySelector('.hargasatuan').value) || 0;
+            row.querySelector('.jumlah').value = quantity * harga;
+            updateStatistikModal();
+        }
+
+        function handleMultiPaste(event, startInput, targetColIndex) {
+            event.preventDefault();
+            const tglTransStr = document.getElementById('input_tanggal').value;
+            if (!tglTransStr) {
+                alert('Silakan isi Tanggal Transaksi terlebih dahulu sebelum melakukan paste!');
+                return;
+            }
+
+            const clipboardData = event.clipboardData || window.clipboardData;
+            const pastedData = clipboardData.getData('Text');
+            if (!pastedData) return;
+
+            const lines = pastedData.split(/\r\n|\n/).filter(l => l.trim() !== '');
+            if (lines.length === 0) return;
+
+            let currentRow = startInput.closest('tr');
+            const tbody = document.getElementById('excelGridBody');
+
+            lines.forEach(line => {
+                const cols = line.split('\t').map(c => c.trim());
+                if (!currentRow) {
+                    tambahBarisGrid();
+                    currentRow = tbody.rows[tbody.rows.length - 1];
+                }
+
+                if (targetColIndex === 0) {
+                    if (cols[0]) {
+                        const inputNama = currentRow.querySelector('.namabarang');
+                        inputNama.value = cols[0];
+                        autoisiBarang(inputNama);
+                    }
+                    if (cols[1]) {
+                        const inputQty = currentRow.querySelector('.quantity');
+                        inputQty.value = cols[1].replace(/\./g, '').replace(',', '.');
+                        hitungBaris(inputQty);
+                    }
+                } else if (targetColIndex === 1 && cols[0]) {
+                    const inputQty = currentRow.querySelector('.quantity');
+                    inputQty.value = cols[0].replace(/\./g, '').replace(',', '.');
+                    hitungBaris(inputQty);
+                }
+
+                currentRow = currentRow.nextElementSibling;
+            });
+
+            updateStatistikModal();
+        }
+
+        async function simpanDataMassal() {
+            const idsppg = document.getElementById('input_idsppg').value.trim();
+            const tanggalTransaksi = document.getElementById('input_tanggal').value;
+            const statusRab = document.getElementById('input_statusrab').value || 'Draft';
+
+            if (!idsppg || !tanggalTransaksi) {
+                alert('ID SPPG dan Tanggal Transaksi wajib diisi!');
+                return;
+            }
+
+            const rows = document.querySelectorAll('#excelGridBody tr');
+            const dataToInsert = [];
+            const userId = (await _supabase.auth.getUser()).data.user?.id || null;
+
+            for (const [index, row] of rows.entries()) {
+                const namabarang = row.querySelector('.namabarang').value.trim();
+                const quantity = parseFloat(row.querySelector('.quantity').value) || 0;
+
+                if (!namabarang && quantity === 0) continue;
+
+                if (!namabarang || quantity <= 0) {
+                    alert(`Baris ke-${index + 1}: Nama Barang dan Quantity wajib diisi dengan benar!`);
+                    return;
+                }
+
+                const idmasterbarang = row.querySelector('.idmasterbarang').value.trim();
+                const jenisbarang = row.querySelector('.jenisbarang').value.trim();
+                const kategoribarang = row.querySelector('.kategoribarang').value.trim();
+                const kategorilpdh = row.querySelector('.kategorilpdh').value.trim();
+                const satuan = row.querySelector('.satuan').value.trim();
+                const hargasatuan = parseFloat(row.querySelector('.hargasatuan').value) || 0;
+                const tanggalHarga = row.dataset.tanggalharga || null;
+
+                if (!satuan || hargasatuan <= 0) {
+                    alert(`Baris ke-${index + 1} (${namabarang}): Barang tidak ditemukan di master_barang untuk tanggal tersebut atau harga masih 0.`);
+                    return;
+                }
+
+                dataToInsert.push({
+                    idmasterbarang: idmasterbarang || null,
+                    idsppg: idsppg,
+                    tanggal: tanggalTransaksi,
+                    jenisbarang: jenisbarang || null,
+                    kategoribarang: kategoribarang || null,
+                    kategorilpdh: kategorilpdh || null,
+                    namabarang: namabarang,
+                    satuan: satuan,
+                    hargasatuan: hargasatuan,
+                    tanggalupadateharga: tanggalHarga ? String(tanggalHarga).split('T')[0] : null,
+                    quantity: quantity,
+                    jumlah: quantity * hargasatuan,
+                    statusrab: statusRab,
+                    is_deleted: false,
+                    created_by: userId
+                });
+            }
+
+            if (dataToInsert.length === 0) {
+                alert('Tidak ada data valid untuk disimpan.');
+                return;
+            }
+
+            const btnSimpan = document.getElementById('btnSimpanMassal');
+            btnSimpan.disabled = true;
+            btnSimpan.innerHTML = '<i class="fa-solid fa-spinner fa-spin mr-1"></i> Menyimpan...';
+
+            const { error } = await _supabase.from('rab_bahan_baku').insert(dataToInsert);
+
+            btnSimpan.disabled = false;
+            btnSimpan.innerHTML = '<i class="fa-solid fa-cloud-arrow-up mr-1"></i> Simpan Semua ke Database';
+
+            if (error) {
+                alert('Gagal menyimpan: ' + error.message);
+                return;
+            }
+
+            document.getElementById('panelTanggalStatus').value = tanggalTransaksi;
+            closeModalInput();
+            await loadDataRAB();
+            alert(`Berhasil menyimpan ${dataToInsert.length} data RAB bahan baku!`);
+        }
+
+        function toggleSubmenu(btn) {
+            const submenu = btn.nextElementSibling;
+            const chevron = btn.querySelector('.menu-chevron');
+            if (submenu) {
+                submenu.classList.toggle('hidden');
+                if (chevron) chevron.classList.toggle('rotate-180');
+            }
+        }
+
+        function toggleSidebar() {
+            const sidebar = document.getElementById('sidebar');
+            const texts = document.querySelectorAll('.nav-text');
+            const chevrons = document.querySelectorAll('.menu-chevron');
+            const inactiveSubmenus = document.querySelectorAll('.menu-group:not(.is-active-group) .submenu-container');
+
+            if (sidebar.classList.contains('w-72')) {
+                sidebar.classList.remove('w-72');
+                sidebar.classList.add('w-20');
+                texts.forEach(el => el.classList.add('hidden'));
+                chevrons.forEach(el => el.classList.add('hidden'));
+                inactiveSubmenus.forEach(el => el.classList.add('hidden'));
+            } else {
+                sidebar.classList.remove('w-20');
+                sidebar.classList.add('w-72');
+                texts.forEach(el => el.classList.remove('hidden'));
+                chevrons.forEach(el => el.classList.remove('hidden'));
+            }
+        }
+
+        document.getElementById('btnLogout').addEventListener('click', async () => {
+            await _supabase.auth.signOut();
+            window.location.href = '../index.html';
+        });
+
+        checkAuthAndLoad();
+    </script>
+</body>
+</html>

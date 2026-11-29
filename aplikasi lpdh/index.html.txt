@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login - LPDH Yayasan</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        input:focus {
+            border-color: #49c5b6 !important;
+            box-shadow: 0 0 0 3px rgba(73, 197, 182, 0.25) !important;
+            outline: none !important;
+        }
+    </style>
+</head>
+<body class="bg-slate-100 min-h-screen flex items-center justify-center p-4 md:p-6">
+
+    <!-- Container Utama Split Screen -->
+    <div class="bg-white rounded-2xl shadow-xl border border-slate-200 overflow-hidden w-full max-w-5xl grid grid-cols-1 lg:grid-cols-12 min-h-[560px]">
+        
+        <!-- Bagian Kiri: Gambar & Overlay Teks -->
+        <div class="relative lg:col-span-7 flex flex-col justify-between p-8 md:p-12 text-white overflow-hidden min-h-[300px]">
+            <!-- Background Gambar -->
+            <img src="Service-Management-scaled.jpg" alt="LPDH Yayasan" class="absolute inset-0 w-full h-full object-cover object-center">
+            
+            <!-- Lapisan Overlay Gradasi Gelap -->
+            <div class="absolute inset-0 bg-gradient-to-br from-slate-950/90 via-slate-900/80 to-blue-950/85"></div>
+
+            <!-- Header Brand Kiri Atas -->
+            <div class="relative z-10 flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-blue-600/90 backdrop-blur-sm flex items-center justify-center shadow-md border border-blue-400/30">
+                    <i class="fa-solid fa-building-shield text-lg text-white"></i>
+                </div>
+                <span class="font-bold text-lg tracking-wide text-white">LPDH YAYASAN</span>
+            </div>
+
+            <!-- Konten Teks Utama di Atas Gambar -->
+            <div class="relative z-10 my-auto py-8">
+                <span class="inline-block px-3 py-1 mb-4 text-xs font-semibold tracking-wider uppercase rounded-full bg-teal-500/20 text-teal-300 border border-teal-400/30">
+                    Portal Internal & Audit
+                </span>
+                <h2 class="text-2xl md:text-3xl font-extrabold leading-tight tracking-tight text-white">
+                    SYSTEM LAPORAN PENGGUNAAN DANA HARIAN YAYASAN
+                </h2>
+                <div class="w-16 h-1 bg-[#49c5b6] rounded-full my-5"></div>
+                <p class="text-sm md:text-base text-slate-200 leading-relaxed max-w-lg">
+                    Digunakan untuk syncronisasi dan audit internal atas pengelolaan kegiatan dan keuangan SPPG
+                </p>
+            </div>
+
+            <!-- Footer Kiri Bawah -->
+            <div class="relative z-10 text-xs text-slate-400 flex items-center gap-2">
+                <i class="fa-solid fa-shield-halved text-[#49c5b6]"></i>
+                <span>Terintegrasi & Terenkripsi • Manajemen SPPG</span>
+            </div>
+        </div>
+
+        <!-- Bagian Kanan: Kotak Form Login -->
+        <div class="lg:col-span-5 flex flex-col justify-center p-8 md:p-10 bg-white">
+            <div class="mb-7">
+                <h1 class="text-2xl font-bold text-slate-800">Selamat Datang</h1>
+                <p class="text-sm text-slate-500 mt-1">Silakan masuk menggunakan akun resmi Anda</p>
+            </div>
+            
+            <form id="loginForm" class="space-y-5">
+                <div>
+                    <label for="email" class="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1.5">Email</label>
+                    <div class="relative">
+                        <i class="fa-regular fa-envelope absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-sm"></i>
+                        <input type="email" id="email" required placeholder="nama@yayasan.org" class="w-full pl-10 pr-3.5 py-2.5 border border-slate-300 rounded-lg text-sm text-slate-700 transition">
+                    </div>
+                </div>
+
+                <div>
+                    <label for="password" class="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1.5">Password</label>
+                    <div class="relative">
+                        <i class="fa-solid fa-lock absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-sm"></i>
+                        <input type="password" id="password" required placeholder="••••••••" class="w-full pl-10 pr-10 py-2.5 border border-slate-300 rounded-lg text-sm text-slate-700 transition">
+                        <button type="button" onclick="togglePassword()" class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 text-sm" title="Lihat/Sembunyikan Password">
+                            <i id="eyeIcon" class="fa-regular fa-eye"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <button type="submit" id="btnSubmit" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold py-2.5 rounded-lg transition duration-200 text-sm shadow-sm flex items-center justify-center gap-2">
+                    <span>Masuk ke Sistem</span>
+                    <i class="fa-solid fa-arrow-right text-xs"></i>
+                </button>
+            </form>
+
+            <p id="errorMsg" class="text-xs mt-4 text-center font-medium min-h-[18px]"></p>
+
+            <div class="mt-8 pt-5 border-t border-slate-100 text-center text-xs text-slate-400">
+                &copy; 2026 LPDH Yayasan. Hak Cipta Dilindungi.
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Supabase CDN & Client -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="js/supabaseClient.js"></script>
+    <script>
+        // Cek sesi saat halaman login dibuka, jika sudah login langsung lempar ke dashboard.html
+        document.addEventListener('DOMContentLoaded', async () => {
+            if (typeof _supabase !== 'undefined') {
+                const { data: { session } } = await _supabase.auth.getSession();
+                if (session) {
+                    window.location.replace('html/dashboard.html');
+                }
+            }
+        });
+
+        function togglePassword() {
+            const passInput = document.getElementById('password');
+            const eyeIcon = document.getElementById('eyeIcon');
+            if (passInput.type === 'password') {
+                passInput.type = 'text';
+                eyeIcon.classList.remove('fa-eye');
+                eyeIcon.classList.add('fa-eye-slash');
+            } else {
+                passInput.type = 'password';
+                eyeIcon.classList.remove('fa-eye-slash');
+                eyeIcon.classList.add('fa-eye');
+            }
+        }
+
+        document.getElementById('loginForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const email = document.getElementById('email').value.trim();
+            const password = document.getElementById('password').value;
+            const errorMsg = document.getElementById('errorMsg');
+            const btnSubmit = document.getElementById('btnSubmit');
+
+            errorMsg.className = "text-xs mt-4 text-center font-medium text-blue-600";
+            errorMsg.textContent = "Memproses autentikasi...";
+            btnSubmit.disabled = true;
+            btnSubmit.classList.add('opacity-75', 'cursor-not-allowed');
+
+            try {
+                const { data, error } = await _supabase.auth.signInWithPassword({ email, password });
+                
+                if (error) {
+                    errorMsg.className = "text-xs mt-4 text-center font-medium text-red-500";
+                    errorMsg.textContent = error.message;
+                    btnSubmit.disabled = false;
+                    btnSubmit.classList.remove('opacity-75', 'cursor-not-allowed');
+                } else {
+                    errorMsg.className = "text-xs mt-4 text-center font-medium text-emerald-600";
+                    errorMsg.textContent = "Login berhasil! Mengalihkan ke dashboard...";
+                    // Menggunakan replace agar history login tertimpa
+                    window.location.replace('html/dashboard.html');
+                }
+            } catch (err) {
+                errorMsg.className = "text-xs mt-4 text-center font-medium text-red-500";
+                errorMsg.textContent = "Terjadi kesalahan koneksi ke server.";
+                btnSubmit.disabled = false;
+                btnSubmit.classList.remove('opacity-75', 'cursor-not-allowed');
+            }
+        });
+    </script>
+</body>
+</html>
