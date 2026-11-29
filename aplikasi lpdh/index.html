@@ -67,6 +67,27 @@
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="js/supabaseClient.js"></script>
     <script>
+        const SESSION_TIMEOUT_SECONDS = 90;
+
+        function generateSessionToken() {
+            if (window.crypto && typeof window.crypto.randomUUID === 'function') {
+                return window.crypto.randomUUID();
+            }
+            return 'sess_' + Date.now() + '_' + Math.random().toString(36).slice(2, 12);
+        }
+
+        function setAuthError(msg, colorClass = "text-red-500") {
+            const el = document.getElementById('errorMsg');
+            el.className = `text-xs mt-4 text-center font-medium ${colorClass}`;
+            el.textContent = msg;
+        }
+
+        function resetSubmitButton() {
+            const btnSubmit = document.getElementById('btnSubmit');
+            btnSubmit.disabled = false;
+            btnSubmit.classList.remove('opacity-75', 'cursor-not-allowed');
+        }
+
         document.addEventListener('DOMContentLoaded', async () => {
             if (typeof _supabase !== 'undefined') {
                 const { data: { session } } = await _supabase.auth.getSession();
@@ -75,64 +96,95 @@
                 }
             }
         });
+
         function togglePassword() {
             const passInput = document.getElementById('password');
             const eyeIcon = document.getElementById('eyeIcon');
             if (passInput.type === 'password') { passInput.type = 'text'; eyeIcon.classList.remove('fa-eye'); eyeIcon.classList.add('fa-eye-slash'); }
             else { passInput.type = 'password'; eyeIcon.classList.remove('fa-eye-slash'); eyeIcon.classList.add('fa-eye'); }
         }
-        // Cek status + kunci izin dari login, baru lempar ke Dashboard
-        async function cekProfilDanLempar(userId) {
-            const { data: profil, error } = await _supabase.from('user_profiles').select('id,nama,role,status,idsppg').eq('id', userId).single();
-            if (error || !profil) {
-                sessionStorage.removeItem('lpdh_auth');
-                window.location.replace('html/dashboard.html');
-                return;
-            }
-            if (profil.status === 'menunggu') {
-                sessionStorage.removeItem('lpdh_auth');
-                await _supabase.auth.signOut();
-                document.getElementById('errorMsg').className = "text-xs mt-4 text-center font-medium text-amber-600";
-                document.getElementById('errorMsg').textContent = "Akun masih menunggu persetujuan Haaziq. Hubungi Haaziq.";
-                return;
-            }
-            if (profil.status === 'ditolak') {
-                sessionStorage.removeItem('lpdh_auth');
-                await _supabase.auth.signOut();
-                document.getElementById('errorMsg').className = "text-xs mt-4 text-center font-medium text-red-500";
-                document.getElementById('errorMsg').textContent = "Akun ditolak. Hubungi Haaziq.";
-                return;
-            }
-            // Sudah disetujui -> kunci profil di sessionStorage, biar sidebar.js langsung render tanpa ngedip
-            sessionStorage.setItem('lpdh_auth', JSON.stringify({ profil }));
-            // Semua role sekarang punya Dashboard, jadi lempar ke Dashboard semua
-            window.location.replace('html/dashboard.html');
+
+async function cekProfilDanLempar(userId) {
+    const { data: rpcRows, error: rpcErr } = await _supabase.rpc('get_my_profile');
+    const profil = (!rpcErr && Array.isArray(rpcRows) && rpcRows.length > 0) ? rpcRows[0] : null;
+
+    if (!profil) {
+        sessionStorage.removeItem('lpdh_auth');
+        await _supabase.auth.signOut();
+        setAuthError(
+            rpcErr
+                ? `Gagal memuat profil (${rpcErr.message}).`
+                : "Profil pengguna tidak ditemukan."
+        );
+        return false;
+    }
+
+    if (profil.status === 'menunggu') {
+        sessionStorage.removeItem('lpdh_auth');
+        await _supabase.auth.signOut();
+        setAuthError("Akun masih menunggu persetujuan Haaziq. Hubungi Haaziq.", "text-amber-600");
+        return false;
+    }
+
+    if (profil.status === 'ditolak') {
+        sessionStorage.removeItem('lpdh_auth');
+        await _supabase.auth.signOut();
+        setAuthError("Akun ditolak. Hubungi Haaziq.");
+        return false;
+    }
+
+    let existingToken = null;
+    try {
+        const cached = JSON.parse(sessionStorage.getItem('lpdh_auth') || '{}');
+        existingToken = cached.sessionToken || null;
+    } catch (e) {
+        existingToken = null;
+    }
+
+    const sessionToken = existingToken || generateSessionToken();
+    const { data: claimRes, error: claimErr } = await _supabase.rpc('claim_single_session', {
+        p_token: sessionToken,
+        p_timeout_seconds: SESSION_TIMEOUT_SECONDS
+    });
+
+    if (claimErr || !claimRes || claimRes.ok !== true) {
+        sessionStorage.removeItem('lpdh_auth');
+        await _supabase.auth.signOut();
+        if (claimRes && claimRes.reason === 'already_active') {
+            setAuthError("Akun ini sedang aktif login di perangkat/browser lain. Silakan logout dari sesi tersebut terlebih dahulu.");
+        } else {
+            setAuthError("Gagal memverifikasi sesi login aktif.");
         }
+        return false;
+    }
+
+    sessionStorage.setItem('lpdh_auth', JSON.stringify({ profil, sessionToken }));
+    window.location.replace('html/dashboard.html');
+    return true;
+}
         document.getElementById('loginForm').addEventListener('submit', async (e) => {
             e.preventDefault();
             const email = document.getElementById('email').value.trim();
             const password = document.getElementById('password').value;
-            const errorMsg = document.getElementById('errorMsg');
             const btnSubmit = document.getElementById('btnSubmit');
-            errorMsg.className = "text-xs mt-4 text-center font-medium text-blue-600";
-            errorMsg.textContent = "Memproses autentikasi...";
-            btnSubmit.disabled = true; btnSubmit.classList.add('opacity-75', 'cursor-not-allowed');
+
+            setAuthError("Memproses autentikasi...", "text-blue-600");
+            btnSubmit.disabled = true;
+            btnSubmit.classList.add('opacity-75', 'cursor-not-allowed');
+
             try {
                 const { data, error } = await _supabase.auth.signInWithPassword({ email, password });
                 if (error) {
-                    errorMsg.className = "text-xs mt-4 text-center font-medium text-red-500";
-                    errorMsg.textContent = error.message;
-                    btnSubmit.disabled = false; btnSubmit.classList.remove('opacity-75', 'cursor-not-allowed');
+                    setAuthError(error.message);
+                    resetSubmitButton();
                 } else {
-                    errorMsg.className = "text-xs mt-4 text-center font-medium text-emerald-600";
-                    errorMsg.textContent = "Login berhasil! Mengecek hak akses...";
-                    await cekProfilDanLempar(data.user.id);
-                    btnSubmit.disabled = false; btnSubmit.classList.remove('opacity-75', 'cursor-not-allowed');
+                    setAuthError("Login berhasil! Mengecek sesi & hak akses...", "text-emerald-600");
+                    const ok = await cekProfilDanLempar(data.user.id);
+                    if (!ok) resetSubmitButton();
                 }
             } catch (err) {
-                errorMsg.className = "text-xs mt-4 text-center font-medium text-red-500";
-                errorMsg.textContent = "Terjadi kesalahan koneksi ke server.";
-                btnSubmit.disabled = false; btnSubmit.classList.remove('opacity-75', 'cursor-not-allowed');
+                setAuthError("Terjadi kesalahan koneksi ke server.");
+                resetSubmitButton();
             }
         });
     </script>
