@@ -1,6 +1,10 @@
-// js/sidebar.js - MASTER MENU KIRI FINAL, TANPA KEDIP V4
+// js/sidebar.js - MASTER MENU KIRI FINAL, TANPA KEDIP V4 + SINGLE SESSION GUARD
 // + Aturan per-halaman buat KA PLO: Suplier & Barang cuma View
 // + PUSAT FILTER SPPG: KA PLO cuma liat SPPG-nya sendiri, semua halaman pake fungsi di sini
+
+const SESSION_TIMEOUT_SECONDS = 90;
+const SESSION_HEARTBEAT_MS = 30000;
+let _sessionHeartbeatTimer = null;
 
 const MENU_CONFIG = {
   superuser: [
@@ -199,11 +203,54 @@ function aturFormSesuaiIzin(izinHalaman, btnSubmitId, teksEdit){
   }
 }
 
-function getCachedProfil(){
+function getCachedAuth(){
   try{
-    const j = JSON.parse(sessionStorage.getItem('lpdh_auth') || '{}');
-    return j.profil || null;
-  }catch(e){ return null; }
+    return JSON.parse(sessionStorage.getItem('lpdh_auth') || '{}');
+  }catch(e){ return {}; }
+}
+
+function getCachedProfil(){
+  return getCachedAuth().profil || null;
+}
+
+function getCachedSessionToken(){
+  return getCachedAuth().sessionToken || null;
+}
+
+function setCachedAuth(profil, sessionToken){
+  sessionStorage.setItem('lpdh_auth', JSON.stringify({ profil, sessionToken }));
+}
+
+async function logoutSingleSession(redirectUrl = '../index.html'){
+  if(_sessionHeartbeatTimer){
+    clearInterval(_sessionHeartbeatTimer);
+    _sessionHeartbeatTimer = null;
+  }
+  const token = getCachedSessionToken();
+  try{
+    if(typeof _supabase !== 'undefined'){
+      await _supabase.rpc('release_single_session', { p_token: token });
+      await _supabase.auth.signOut();
+    }
+  }catch(e){}
+  sessionStorage.removeItem('lpdh_auth');
+  window.location.replace(redirectUrl);
+}
+
+function startSessionHeartbeat(token){
+  if(_sessionHeartbeatTimer) clearInterval(_sessionHeartbeatTimer);
+  if(!token || typeof _supabase === 'undefined') return;
+
+  const ping = async () => {
+    try{
+      const { data, error } = await _supabase.rpc('touch_single_session', { p_token: token });
+      if(error || data !== true){
+        await logoutSingleSession('../index.html');
+      }
+    }catch(e){}
+  };
+
+  _sessionHeartbeatTimer = setInterval(ping, SESSION_HEARTBEAT_MS);
 }
 
 function isMenuAllowed(role, currentFile, currentMenuKey){
@@ -271,16 +318,26 @@ function getIzinHalaman(role, currentFile){
 async function initSidebar(currentMenuKey){
   const currentFile = window.location.pathname.split('/').pop() || (currentMenuKey ? `${currentMenuKey}.html` : '');
   let profil = getCachedProfil();
-  if(profil){
+  let token = getCachedSessionToken();
+
+  if(profil && token){
     renderSidebar(profil.role, currentFile);
     if(!isMenuAllowed(profil.role, currentFile, currentMenuKey)){
       window.location.replace('dashboard.html');
       return null;
     }
+    const { data: valid } = await _supabase.rpc('touch_single_session', { p_token: token });
+    if(valid !== true){
+      await logoutSingleSession('../index.html');
+      return null;
+    }
+    startSessionHeartbeat(token);
     return { profil, izinHalaman: getIzinHalaman(profil.role, currentFile) };
   }
+
   const { data:{session} } = await _supabase.auth.getSession();
   if(!session){ window.location.replace('../index.html'); return null; }
+
   const { data: rows } = await _supabase.rpc('get_my_profile');
   profil = rows && rows[0] ? rows[0] : null;
   if(!profil || profil.status!=='disetujui'){
@@ -289,7 +346,25 @@ async function initSidebar(currentMenuKey){
     window.location.replace('../index.html');
     return null;
   }
-  sessionStorage.setItem('lpdh_auth', JSON.stringify({ profil }));
+
+  token = token || (window.crypto && typeof window.crypto.randomUUID === 'function'
+    ? window.crypto.randomUUID()
+    : 'sess_' + Date.now() + '_' + Math.random().toString(36).slice(2, 12));
+
+  const { data: claimRes } = await _supabase.rpc('claim_single_session', {
+    p_token: token,
+    p_timeout_seconds: SESSION_TIMEOUT_SECONDS
+  });
+
+  if(!claimRes || claimRes.ok !== true){
+    await _supabase.auth.signOut();
+    sessionStorage.removeItem('lpdh_auth');
+    window.location.replace('../index.html');
+    return null;
+  }
+
+  setCachedAuth(profil, token);
+  startSessionHeartbeat(token);
   renderSidebar(profil.role, currentFile);
   if(!isMenuAllowed(profil.role, currentFile, currentMenuKey)){
     window.location.replace('dashboard.html');
