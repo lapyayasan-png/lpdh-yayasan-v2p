@@ -192,7 +192,7 @@
                 sessionStorage.removeItem('lpdh_auth');
                 await _supabase.auth.signOut();
                 if (claimRes && claimRes.reason === 'already_active') {
-                    setAuthError("Akun ini sedang aktif login di perangkat/browser lain. Silakan logout dari sesi tersebut terlebih dahulu.");
+                    setAuthError("Akun ini sedang aktif login di perangkat/browser lain. Silakan logout dari sesi tersebut terlebih dahulu. Jika anda baru saja log out, silahkan coba 2 menit kemudian");
                 } else {
                     setAuthError("Gagal memverifikasi sesi login aktif.");
                 }
