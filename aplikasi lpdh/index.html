@@ -68,6 +68,7 @@
     <script src="js/supabaseClient.js"></script>
     <script>
         const SESSION_TIMEOUT_SECONDS = 90;
+        let isLoggingOutFromBack = false;
 
         function generateSessionToken() {
             if (window.crypto && typeof window.crypto.randomUUID === 'function') {
@@ -88,8 +89,48 @@
             btnSubmit.classList.remove('opacity-75', 'cursor-not-allowed');
         }
 
-        document.addEventListener('DOMContentLoaded', async () => {
+        async function paksaLogoutSesi() {
+            isLoggingOutFromBack = true;
+            sessionStorage.removeItem('lpdh_auth');
             if (typeof _supabase !== 'undefined') {
+                try {
+                    await _supabase.auth.signOut({ scope: 'local' });
+                } catch (e) {
+                    try {
+                        await _supabase.auth.signOut();
+                    } catch (_) {}
+                }
+            }
+            resetSubmitButton();
+        }
+
+        // Tangkap saat user kembali ke halaman login lewat tombol Back (termasuk bfcache) atau navigasi histori
+        window.addEventListener('pageshow', async (event) => {
+            const navEntries = performance.getEntriesByType ? performance.getEntriesByType('navigation') : [];
+            const isBackForward = event.persisted || (navEntries.length > 0 && navEntries[0].type === 'back_forward');
+
+            if (isBackForward) {
+                await paksaLogoutSesi();
+                setAuthError("Sesi berakhir karena navigasi browser. Silakan login kembali.", "text-amber-600");
+            }
+        });
+
+        window.addEventListener('popstate', async () => {
+            await paksaLogoutSesi();
+            setAuthError("Sesi berakhir karena navigasi browser. Silakan login kembali.", "text-amber-600");
+        });
+
+        document.addEventListener('DOMContentLoaded', async () => {
+            const navEntries = performance.getEntriesByType ? performance.getEntriesByType('navigation') : [];
+            const isBackForward = navEntries.length > 0 && navEntries[0].type === 'back_forward';
+
+            if (isBackForward) {
+                await paksaLogoutSesi();
+                setAuthError("Sesi berakhir karena navigasi browser. Silakan login kembali.", "text-amber-600");
+                return;
+            }
+
+            if (typeof _supabase !== 'undefined' && !isLoggingOutFromBack) {
                 const { data: { session } } = await _supabase.auth.getSession();
                 if (session) {
                     await cekProfilDanLempar(session.user.id);
@@ -104,66 +145,68 @@
             else { passInput.type = 'password'; eyeIcon.classList.remove('fa-eye-slash'); eyeIcon.classList.add('fa-eye'); }
         }
 
-async function cekProfilDanLempar(userId) {
-    const { data: rpcRows, error: rpcErr } = await _supabase.rpc('get_my_profile');
-    const profil = (!rpcErr && Array.isArray(rpcRows) && rpcRows.length > 0) ? rpcRows[0] : null;
+        async function cekProfilDanLempar(userId) {
+            const { data: rpcRows, error: rpcErr } = await _supabase.rpc('get_my_profile');
+            const profil = (!rpcErr && Array.isArray(rpcRows) && rpcRows.length > 0) ? rpcRows[0] : null;
 
-    if (!profil) {
-        sessionStorage.removeItem('lpdh_auth');
-        await _supabase.auth.signOut();
-        setAuthError(
-            rpcErr
-                ? `Gagal memuat profil (${rpcErr.message}).`
-                : "Profil pengguna tidak ditemukan."
-        );
-        return false;
-    }
+            if (!profil) {
+                sessionStorage.removeItem('lpdh_auth');
+                await _supabase.auth.signOut();
+                setAuthError(
+                    rpcErr
+                        ? `Gagal memuat profil (${rpcErr.message}).`
+                        : "Profil pengguna tidak ditemukan."
+                );
+                return false;
+            }
 
-    if (profil.status === 'menunggu') {
-        sessionStorage.removeItem('lpdh_auth');
-        await _supabase.auth.signOut();
-        setAuthError("Akun masih menunggu persetujuan Haaziq. Hubungi Haaziq.", "text-amber-600");
-        return false;
-    }
+            if (profil.status === 'menunggu') {
+                sessionStorage.removeItem('lpdh_auth');
+                await _supabase.auth.signOut();
+                setAuthError("Akun masih menunggu persetujuan Haaziq. Hubungi Haaziq.", "text-amber-600");
+                return false;
+            }
 
-    if (profil.status === 'ditolak') {
-        sessionStorage.removeItem('lpdh_auth');
-        await _supabase.auth.signOut();
-        setAuthError("Akun ditolak. Hubungi Haaziq.");
-        return false;
-    }
+            if (profil.status === 'ditolak') {
+                sessionStorage.removeItem('lpdh_auth');
+                await _supabase.auth.signOut();
+                setAuthError("Akun ditolak. Hubungi Haaziq.");
+                return false;
+            }
 
-    let existingToken = null;
-    try {
-        const cached = JSON.parse(sessionStorage.getItem('lpdh_auth') || '{}');
-        existingToken = cached.sessionToken || null;
-    } catch (e) {
-        existingToken = null;
-    }
+            let existingToken = null;
+            try {
+                const cached = JSON.parse(sessionStorage.getItem('lpdh_auth') || '{}');
+                existingToken = cached.sessionToken || null;
+            } catch (e) {
+                existingToken = null;
+            }
 
-    const sessionToken = existingToken || generateSessionToken();
-    const { data: claimRes, error: claimErr } = await _supabase.rpc('claim_single_session', {
-        p_token: sessionToken,
-        p_timeout_seconds: SESSION_TIMEOUT_SECONDS
-    });
+            const sessionToken = existingToken || generateSessionToken();
+            const { data: claimRes, error: claimErr } = await _supabase.rpc('claim_single_session', {
+                p_token: sessionToken,
+                p_timeout_seconds: SESSION_TIMEOUT_SECONDS
+            });
 
-    if (claimErr || !claimRes || claimRes.ok !== true) {
-        sessionStorage.removeItem('lpdh_auth');
-        await _supabase.auth.signOut();
-        if (claimRes && claimRes.reason === 'already_active') {
-            setAuthError("Akun ini sedang aktif login di perangkat/browser lain. Silakan logout dari sesi tersebut terlebih dahulu.");
-        } else {
-            setAuthError("Gagal memverifikasi sesi login aktif.");
+            if (claimErr || !claimRes || claimRes.ok !== true) {
+                sessionStorage.removeItem('lpdh_auth');
+                await _supabase.auth.signOut();
+                if (claimRes && claimRes.reason === 'already_active') {
+                    setAuthError("Akun ini sedang aktif login di perangkat/browser lain. Silakan logout dari sesi tersebut terlebih dahulu.");
+                } else {
+                    setAuthError("Gagal memverifikasi sesi login aktif.");
+                }
+                return false;
+            }
+
+            sessionStorage.setItem('lpdh_auth', JSON.stringify({ profil, sessionToken }));
+            window.location.replace('html/dashboard.html');
+            return true;
         }
-        return false;
-    }
 
-    sessionStorage.setItem('lpdh_auth', JSON.stringify({ profil, sessionToken }));
-    window.location.replace('html/dashboard.html');
-    return true;
-}
         document.getElementById('loginForm').addEventListener('submit', async (e) => {
             e.preventDefault();
+            isLoggingOutFromBack = false;
             const email = document.getElementById('email').value.trim();
             const password = document.getElementById('password').value;
             const btnSubmit = document.getElementById('btnSubmit');
