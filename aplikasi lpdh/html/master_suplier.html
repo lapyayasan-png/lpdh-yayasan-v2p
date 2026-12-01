@@ -74,6 +74,9 @@ input:focus,textarea:focus,select:focus{border-color:#49c5b6!important;box-shado
 let izinHalaman = { can_view:true, can_add:true, can_edit:false, can_delete:true };
 let allSuplierData = [];
 let isEditMode = false;
+let currentProfil = null, currentIdSppg = '';
+function normalizeKey(k){ return k==null?'':String(k).trim(); }
+function isSuperuser(){ return currentProfil && currentProfil.role === 'superuser'; }
 
 async function checkAuthAndLoad(){
   // Sidebar V3 dari sidebar.js, baca sessionStorage (instan, nggak ngedip)
@@ -82,34 +85,46 @@ async function checkAuthAndLoad(){
   if(!auth) return;
   const profil = auth.profil;
   izinHalaman = auth.izinHalaman;
+  currentProfil = profil;
+  currentIdSppg = normalizeKey(profil.idsppg);
 
   const displayName = profil.nama || 'User';
   document.getElementById('userName').textContent = displayName;
   document.getElementById('userAvatar').textContent = displayName.charAt(0).toUpperCase();
-  document.getElementById('userRoleLabel').textContent = {superuser:'Superuser',admin:'Admin',ka_plo_pic:'KA PLO / PIC',asistenlapangan:'Asisten Lapangan'}[profil.role] || 'Aktif';
+  const roleText = {superuser:'Superuser',admin:'Admin',ka_plo_pic:'KA PLO / PIC',asistenlapangan:'Asisten Lapangan'}[profil.role] || 'Aktif';
+  document.getElementById('userRoleLabel').textContent = (!isSuperuser() && currentIdSppg) ? `${roleText} (${currentIdSppg})` : roleText;
 
   if(!izinHalaman.can_add) document.getElementById('btnTambahSuplier').style.display='none';
   if(!izinHalaman.can_delete) document.getElementById('thCheckbox').style.display='none';
 
-  if(profil.role==='superuser'){
+  if(isSuperuser()){
     const { data: menunggu } = await _supabase.rpc('list_semua_user');
     const c = (menunggu||[]).filter(u=>u.status==='menunggu').length;
     const b = document.getElementById('badgeApprove');
     if(b && c>0){ b.textContent=c; b.classList.remove('hidden'); }
   }
-  fetchSuplierData(); loadSppgOptions();
+  await fetchSuplierData(); loadSppgOptions();
 }
 async function loadSppgOptions(){
   const { data } = await _supabase.rpc('list_master_sppg');
   const dl = document.getElementById('listSppg');
-  if(dl && data) dl.innerHTML = data.map(s=>`<option value="${s.idsppg||''}">${s.namasppg||''}</option>`).join('');
+  if(dl && data){
+    const filteredSppg = (!isSuperuser() && currentIdSppg)
+      ? data.filter(s => normalizeKey(s.idsppg) === currentIdSppg)
+      : data;
+    dl.innerHTML = filteredSppg.map(s=>`<option value="${s.idsppg||''}">${s.namasppg||''}</option>`).join('');
+  }
 }
 async function fetchSuplierData(){
   const tbody=document.getElementById('suplierTableBody');
   document.getElementById('selectAllCheckbox').checked=false; updateBulkDeleteButton();
   const { data, error } = await _supabase.rpc('list_master_suplier');
   if(error){ tbody.innerHTML=`<tr><td colspan="8" class="p-4 text-center text-red-500">Gagal: ${error.message}</td></tr>`; return; }
-  allSuplierData=data||[]; renderTable(allSuplierData); updateSummaryCards(allSuplierData); populateDatalist(allSuplierData);
+  const rows = data || [];
+  allSuplierData = (!isSuperuser() && currentIdSppg)
+    ? rows.filter(item => normalizeKey(item.idsppg) === currentIdSppg)
+    : rows;
+  renderTable(allSuplierData); updateSummaryCards(allSuplierData); populateDatalist(allSuplierData);
 }
 function populateDatalist(data){
   const dl=document.getElementById('suplierList'); dl.innerHTML='';
@@ -164,12 +179,27 @@ async function bulkDeleteSuplier(){
   if(error){ alert('Gagal: '+error.message); return; }
   alert(`${ids.length} data berhasil dihapus!`); fetchSuplierData();
 }
-function setFormDisabled(st){ document.querySelectorAll('#editForm input, #editForm textarea').forEach(i=>{ if(i.id!=='edit_idsuplier') i.disabled=st; }); }
+function setFormDisabled(st){
+  document.querySelectorAll('#editForm input, #editForm textarea').forEach(i=>{
+    if(i.id!=='edit_idsuplier') i.disabled=st;
+  });
+  const sppgInput = document.getElementById('edit_idsppg');
+  if(!st && !isSuperuser() && currentIdSppg){
+    sppgInput.readOnly = true;
+    sppgInput.classList.add('bg-slate-100');
+  } else {
+    sppgInput.readOnly = false;
+    sppgInput.classList.remove('bg-slate-100');
+  }
+}
 function openAddModal(){
   if(!izinHalaman.can_add){ alert('Kamu tidak punya izin Tambah.'); return; }
   isEditMode=false;
   document.getElementById('editForm').reset();
   document.getElementById('edit_idsuplier').value='';
+  if(!isSuperuser() && currentIdSppg){
+    document.getElementById('edit_idsppg').value=currentIdSppg;
+  }
   setFormDisabled(false);
   document.getElementById('btnSubmitForm').style.display='inline-block';
   document.getElementById('btnSubmitForm').textContent='Simpan';
@@ -181,6 +211,10 @@ async function openViewModal(idsuplier){
   if(error||!data){ alert('Gagal ambil detail.'); return; }
   const d=Array.isArray(data)?data[0]:data;
   if(!d){ alert('Data tidak ditemukan.'); return; }
+  if(!isSuperuser() && currentIdSppg && normalizeKey(d.idsppg) !== currentIdSppg){
+    alert('Data suplier ini bukan milik SPPG kamu.');
+    return;
+  }
   isEditMode = izinHalaman.can_edit;
   document.getElementById('edit_idsuplier').value=d.idsuplier;
   document.getElementById('edit_idsppg').value=d.idsppg||'';
@@ -219,7 +253,7 @@ function onNamaTokoChange(val){
   if(!izinHalaman.can_edit && document.getElementById('edit_idsuplier').value) return;
   const f=allSuplierData.find(i=>i.namatoko && i.namatoko.toLowerCase()===val.toLowerCase());
   if(f){
-    document.getElementById('edit_idsppg').value=f.idsppg||'';
+    document.getElementById('edit_idsppg').value=(!isSuperuser() && currentIdSppg) ? currentIdSppg : (f.idsppg||'');
     document.getElementById('edit_namapemilik').value=f.namapemilik||'';
     document.getElementById('edit_nib').value=f.nib||'';
     document.getElementById('edit_alamat').value=f.alamat||'';
@@ -243,7 +277,8 @@ document.getElementById('editForm').addEventListener('submit', async(e)=>{
   const id = document.getElementById('edit_idsuplier').value;
   if(id && !izinHalaman.can_edit){ alert('Kamu tidak punya izin Edit.'); return; }
   if(!id && !izinHalaman.can_add){ alert('Kamu tidak punya izin Tambah.'); return; }
-  const payload={ idsppg:document.getElementById('edit_idsppg').value, namatoko:document.getElementById('edit_namatoko').value, namapemilik:document.getElementById('edit_namapemilik').value||null, nib:document.getElementById('edit_nib').value||null, alamat:document.getElementById('edit_alamat').value||null, rt:document.getElementById('edit_rt').value||null, rw:document.getElementById('edit_rw').value||null, desa:document.getElementById('edit_desa').value||null, kecamatan:document.getElementById('edit_kecamatan').value||null, kabupaten:document.getElementById('edit_kabupaten').value||null, propinsi:document.getElementById('edit_propinsi').value||null, notelp:document.getElementById('edit_notelp').value||null, e_mail:document.getElementById('edit_e_mail').value||null, namabank:document.getElementById('edit_namabank').value||null, nomorrekening:document.getElementById('edit_nomorrekening').value||null, namadirekening:document.getElementById('edit_namadirekening').value||null, tanggalupdatesuplier:document.getElementById('edit_tanggalupdatesuplier').value||null };
+  const targetIdSppg = (!isSuperuser() && currentIdSppg) ? currentIdSppg : document.getElementById('edit_idsppg').value;
+  const payload={ idsppg:targetIdSppg, namatoko:document.getElementById('edit_namatoko').value, namapemilik:document.getElementById('edit_namapemilik').value||null, nib:document.getElementById('edit_nib').value||null, alamat:document.getElementById('edit_alamat').value||null, rt:document.getElementById('edit_rt').value||null, rw:document.getElementById('edit_rw').value||null, desa:document.getElementById('edit_desa').value||null, kecamatan:document.getElementById('edit_kecamatan').value||null, kabupaten:document.getElementById('edit_kabupaten').value||null, propinsi:document.getElementById('edit_propinsi').value||null, notelp:document.getElementById('edit_notelp').value||null, e_mail:document.getElementById('edit_e_mail').value||null, namabank:document.getElementById('edit_namabank').value||null, nomorrekening:document.getElementById('edit_nomorrekening').value||null, namadirekening:document.getElementById('edit_namadirekening').value||null, tanggalupdatesuplier:document.getElementById('edit_tanggalupdatesuplier').value||null };
   // Coba kirim p_id dulu (buat Edit), kalo RPC lu cuma terima p_data, fallback ke p_data aja
   let { error } = await _supabase.rpc('save_master_suplier',{p_id: id?String(id):null, p_data:payload});
   if(error && error.message.includes('p_id')){
