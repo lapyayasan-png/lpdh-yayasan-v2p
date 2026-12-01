@@ -2,6 +2,10 @@
 window.REPORT_REGISTRY = window.REPORT_REGISTRY || {};
 
 (function () {
+  function normSppg(v) {
+    return String(v ?? '').trim().toUpperCase();
+  }
+
   function numVal(v) {
     return Number(v || 0) || 0;
   }
@@ -110,12 +114,13 @@ window.REPORT_REGISTRY = window.REPORT_REGISTRY || {};
 
   async function fetchKepalaSppgDetail(idsppg) {
     const rows = (await fetchAman('master_petugas')).filter(r => r.is_deleted !== true);
-    const pool = (idsppg && idsppg !== 'ALL')
-      ? rows.filter(r => String(r.idsppg || '').trim() === String(idsppg).trim())
+    const target = normSppg(idsppg);
+    const pool = (target && target !== 'ALL')
+      ? rows.filter(r => normSppg(r.idsppg) === target)
       : rows;
 
     const kepala = pool.find(r => String(r.jabatan || '').toLowerCase().includes('kepala'))
-      || rows.find(r => String(r.jabatan || '').toLowerCase().includes('kepala'))
+      || (!target || target === 'ALL' ? rows.find(r => String(r.jabatan || '').toLowerCase().includes('kepala')) : null)
       || { nama: '____________________', nik: '____________________' };
 
     return {
@@ -124,7 +129,65 @@ window.REPORT_REGISTRY = window.REPORT_REGISTRY || {};
     };
   }
 
-  function extractBastInfo(sampleRow, sppgMaster, kepala, tglAkhirForm) {
+  async function fetchSuplierBySppg(idsppg) {
+    const rows = (await fetchAman('master_suplier')).filter(r => r.is_deleted !== true);
+    const target = normSppg(idsppg);
+    if (!target || target === 'ALL') return rows;
+    return rows.filter(r => normSppg(r.idsppg || r.id_sppg || r.sppg_id) === target);
+  }
+
+  function resolveSuplierMilikSppg(sampleRow, suplierListSppg, targetSppg) {
+    const rowSppg = normSppg(pick(sampleRow, ['idsppg', 'id_sppg', 'sppg_id'], ''));
+    const effectiveSppg = (targetSppg && normSppg(targetSppg) !== 'ALL')
+      ? normSppg(targetSppg)
+      : rowSppg;
+
+    if (effectiveSppg && rowSppg && rowSppg !== effectiveSppg) {
+      return { namaPemilik: '____________________', alamatPihakPertama: '-' };
+    }
+
+    const idSupRow = String(pick(sampleRow, ['idsuplier', 'id_suplier', 'id_supplier', 'idsupplier'], '')).trim().toLowerCase();
+    const namaSupRow = String(pick(sampleRow, [
+      'pemilik_suplier', 'pemiliksuplier', 'pemilik_supplier', 'pemiliksupplier',
+      'pemilik', 'namasuplier', 'nama_suplier', 'nama_supplier', 'suplier'
+    ], '')).trim().toLowerCase();
+
+    const pool = Array.isArray(suplierListSppg) ? suplierListSppg : [];
+    const matched = pool.find(s => {
+      const sSppg = normSppg(pick(s, ['idsppg', 'id_sppg', 'sppg_id'], ''));
+      if (effectiveSppg && sSppg && sSppg !== effectiveSppg) return false;
+
+      const sId = String(pick(s, ['idsuplier', 'id_suplier', 'id_supplier', 'idsupplier', 'id'], '')).trim().toLowerCase();
+      const sNama = String(pick(s, ['namasuplier', 'nama_suplier', 'nama_supplier', 'nama'], '')).trim().toLowerCase();
+      const sPemilik = String(pick(s, ['pemilik_suplier', 'pemiliksuplier', 'pemilik_supplier', 'pemiliksupplier', 'pemilik'], '')).trim().toLowerCase();
+
+      if (idSupRow && sId && idSupRow === sId) return true;
+      if (namaSupRow && ((sNama && namaSupRow === sNama) || (sPemilik && namaSupRow === sPemilik))) return true;
+      return false;
+    });
+
+    if (!matched) {
+      return { namaPemilik: '____________________', alamatPihakPertama: '-' };
+    }
+
+    const namaPemilik = String(pick(matched, [
+      'pemilik_suplier', 'pemiliksuplier', 'pemilik_supplier', 'pemiliksupplier',
+      'pemilik', 'namasuplier', 'nama_suplier', 'nama_supplier', 'nama'
+    ], '____________________'));
+
+    const alamatPihakPertama = gabungAlamat([
+      pick(matched, ['alamat_suplier', 'alamatsuplier', 'alamat_supplier', 'alamat'], ''),
+      pick(matched, ['rt_supplier', 'rt_suplier', 'rtsuplier', 'rt'], ''),
+      pick(matched, ['rw_supplier', 'rwsuplier', 'rw'], ''),
+      pick(matched, ['desa_suplier', 'desasuplier', 'desa'], ''),
+      pick(matched, ['kecamatan_suplier', 'kecamatansuplier', 'kecamatan'], ''),
+      pick(matched, ['kabupaten_suplier', 'kabupatensuplier', 'kabupaten'], '')
+    ]);
+
+    return { namaPemilik, alamatPihakPertama };
+  }
+
+  function extractBastInfo(sampleRow, sppgMaster, kepala, tglAkhirForm, suplierListSppg = [], targetSppg = 'ALL') {
     const nomorBast = String(pick(sampleRow, [
       'nomorbast', 'nomor_bast', 'no_bast', 'idbast', 'id'
     ], '-'));
@@ -139,19 +202,11 @@ window.REPORT_REGISTRY = window.REPORT_REGISTRY || {};
     const namaHari = getNamaHariIndo(tglAcuanHari);
     const tanggalPanjang = formatTanggalIndoPanjang(tglAcuanHari);
 
-    const namaPemilik = String(pick(sampleRow, [
-      'pemilik_suplier', 'pemiliksuplier', 'pemilik_supplier', 'pemiliksupplier',
-      'pemilik', 'namasuplier', 'nama_suplier', 'suplier'
-    ], '____________________'));
-
-    const alamatPihakPertama = gabungAlamat([
-      pick(sampleRow, ['alamat_suplier', 'alamatsuplier', 'alamat_supplier', 'alamat'], ''),
-      pick(sampleRow, ['rt_supplier', 'rt_suplier', 'rtsuplier'], ''),
-      pick(sampleRow, ['rw_suplier', 'rwsuplier'], ''),
-      pick(sampleRow, ['desa_suplier', 'desasuplier'], ''),
-      pick(sampleRow, ['kecamatan_suplier', 'kecamatansuplier'], ''),
-      pick(sampleRow, ['kabupaten_suplier', 'kabupatensuplier'], '')
-    ]);
+    const { namaPemilik, alamatPihakPertama } = resolveSuplierMilikSppg(
+      sampleRow,
+      suplierListSppg,
+      targetSppg
+    );
 
     const namaKepala = (kepala && kepala.nama) ? kepala.nama : '____________________';
     const nikKepala = (kepala && kepala.nik) ? kepala.nik : '____________________';
@@ -220,8 +275,8 @@ window.REPORT_REGISTRY = window.REPORT_REGISTRY || {};
     `;
   }
 
-  function buildSatuDokumenBastHtml(sppg, group, kepala, tglAkhirForm) {
-    const info = extractBastInfo(group.sample, sppg, kepala, tglAkhirForm);
+  function buildSatuDokumenBastHtml(sppg, group, kepala, tglAkhirForm, suplierListSppg = [], targetSppg = 'ALL') {
+    const info = extractBastInfo(group.sample, sppg, kepala, tglAkhirForm, suplierListSppg, targetSppg);
 
     return `
       <div style="color:#0f172a;font-size:9.5pt;line-height:1.45;">
@@ -380,7 +435,7 @@ window.REPORT_REGISTRY = window.REPORT_REGISTRY || {};
     return y + 6;
   }
 
-  function exportBastBarangToPdfPortrait({ sppg, groups, kepala, tglAkhir, filePrefix }) {
+  function exportBastBarangToPdfPortrait({ sppg, groups, kepala, tglAkhir, suplierList, sppgFilter, filePrefix }) {
     if (!window.jspdf || !window.jspdf.jsPDF) {
       alert('Library jsPDF belum termuat.');
       return;
@@ -418,7 +473,7 @@ window.REPORT_REGISTRY = window.REPORT_REGISTRY || {};
       }
 
       let y = gambarKopSppgBastPortrait(doc, sppg, marginX, 14);
-      const info = extractBastInfo(group.sample, sppg, kepala, tglAkhir);
+      const info = extractBastInfo(group.sample, sppg, kepala, tglAkhir, suplierList, sppgFilter);
 
       const judul = 'BERITA ACARA SERAH TERIMA BARANG';
       doc.setFont('helvetica', 'bold');
@@ -617,9 +672,10 @@ window.REPORT_REGISTRY = window.REPORT_REGISTRY || {};
     exportBastPdfPortrait: exportBastBarangToPdfPortrait,
 
     async buildBody({ profil, tglAwal, tglAkhir, sppgFilter }) {
-      const [rawRows, kepala] = await Promise.all([
+      const [rawRows, kepala, suplierList] = await Promise.all([
         fetchAman('view_cetak_po_dan_bast'),
-        fetchKepalaSppgDetail(sppgFilter)
+        fetchKepalaSppgDetail(sppgFilter),
+        fetchSuplierBySppg(sppgFilter)
       ]);
 
       let rows = (rawRows || []).filter(r => r.is_deleted !== true);
@@ -628,8 +684,9 @@ window.REPORT_REGISTRY = window.REPORT_REGISTRY || {};
         rows = filterListSppg(profil, rows);
       }
 
-      if (sppgFilter && sppgFilter !== 'ALL') {
-        rows = rows.filter(r => String(r.idsppg || '').trim() === String(sppgFilter).trim());
+      if (sppgFilter && normSppg(sppgFilter) !== 'ALL') {
+        const targetSppg = normSppg(sppgFilter);
+        rows = rows.filter(r => normSppg(r.idsppg) === targetSppg);
       }
 
       rows = rows.filter(r => {
@@ -651,7 +708,7 @@ window.REPORT_REGISTRY = window.REPORT_REGISTRY || {};
       if (!rows.length) {
         return {
           count: 0,
-          excelPayload: { groups: [], kepala, tglAkhir },
+          excelPayload: { groups: [], kepala, tglAkhir, suplierList, sppgFilter },
           attachFooter: () => '',
           html: `
             <div style="margin-top:12px;text-align:center;font-weight:700;text-decoration:underline;text-transform:uppercase;color:#0f172a;font-size:11.5pt;">
@@ -680,7 +737,7 @@ window.REPORT_REGISTRY = window.REPORT_REGISTRY || {};
 
       return {
         count: groups.length,
-        excelPayload: { groups, kepala, tglAkhir },
+        excelPayload: { groups, kepala, tglAkhir, suplierList, sppgFilter },
         attachFooter: (sppg) => groups.map((group, gIdx) => {
           const pemisahAtas = gIdx > 0
             ? `
@@ -693,7 +750,7 @@ window.REPORT_REGISTRY = window.REPORT_REGISTRY || {};
           return `
             <div class="rpt-bast-page-group">
               ${pemisahAtas}
-              ${buildSatuDokumenBastHtml(sppg, group, kepala, tglAkhir)}
+              ${buildSatuDokumenBastHtml(sppg, group, kepala, tglAkhir, suplierList, sppgFilter)}
             </div>
           `;
         }).join(''),
