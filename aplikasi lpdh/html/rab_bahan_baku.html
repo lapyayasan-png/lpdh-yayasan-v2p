@@ -53,6 +53,7 @@ input:not([readonly]):not(:disabled):not([type="checkbox"]):focus,textarea:not([
 <div class="bg-white border rounded-xl overflow-hidden">
 <div class="p-4 border-b bg-slate-50/70 flex flex-wrap justify-between items-end gap-4">
 <div class="flex flex-wrap items-end gap-2.5 flex-1">
+<div id="filterSppgWrapper" class="hidden w-full sm:w-52"><label for="filterSppg" class="block text-[11px] font-semibold mb-1">Filter ID SPPG</label><select id="filterSppg" onchange="onFilterSppgChange()" class="w-full px-2.5 py-1.5 border rounded-lg text-xs bg-white"><option value="ALL">Semua SPPG (Semua Data)</option></select></div>
 <div class="w-full sm:w-56"><label class="block text-[11px] font-semibold mb-1">Cari Barang / SPPG / Kategori</label><input id="filterKeyword" oninput="terapkanFilter()" placeholder="Ketik kata kunci..." class="w-full px-3 py-1.5 border rounded-lg text-xs bg-white"></div>
 <div><label class="block text-[11px] font-semibold mb-1">Status RAB</label><select id="filterStatusRab" onchange="terapkanFilter()" class="px-2.5 py-1.5 border rounded-lg text-xs bg-white"><option value="">Semua Status</option><option value="Draft">Draft</option><option value="Final">Final</option></select></div>
 <div><label class="block text-[11px] font-semibold mb-1">Dari Tanggal</label><input type="date" id="filterTanggalMulai" onchange="terapkanFilter()" class="px-2.5 py-1.5 border rounded-lg text-xs bg-white"></div>
@@ -125,18 +126,91 @@ input:not([readonly]):not(:disabled):not([type="checkbox"]):focus,textarea:not([
 <script src="../js/sidebar.js"></script>
 <script>
 let izinHalaman = { can_view:true, can_add:true, can_edit:true, can_delete:false };
-let currentProfil = null, globalRAB = [], masterBarangList = [];
+let currentProfil = null, globalRAB = [], masterBarangList = [], masterSppgList = [];
 
 const ROLE_HAPUS_DRAFT = ['ka_plo_pic', 'superuser'];
 const fmtRp = v => new Intl.NumberFormat('id-ID',{style:'currency',currency:'IDR',maximumFractionDigits:2}).format(Number(v)||0);
 const fmtTgl = s => { if(!s) return '-'; const [y,m,d]=String(s).split('T')[0].split('-'); return (y&&m&&d)?`${d}/${m}/${y}`:s; };
 const todayJkt = () => new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Jakarta'}).format(new Date());
 const normKey = v => v == null ? '' : String(v).trim().toLowerCase();
+const normSppgUpper = v => v == null ? '' : String(v).trim().toUpperCase();
+const isSuperuser = p => String(p?.role || '').trim().toLowerCase() === 'superuser';
 const isDraftRow = item => (item?.statusrab || 'Draft').trim().toLowerCase() === 'draft';
 const bolehHapusMasalDraft = () => Boolean(izinHalaman?.can_delete) || ROLE_HAPUS_DRAFT.includes(String(currentProfil?.role || '').trim().toLowerCase());
 const badgeStatus = s => (s||'Draft').toLowerCase()==='final'
   ? '<span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800">Final</span>'
   : '<span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-800">Draft</span>';
+
+function getSelectedSuperuserSppg(){
+  if(!isSuperuser(currentProfil)) return 'ALL';
+  return normSppgUpper(document.getElementById('filterSppg')?.value || 'ALL') || 'ALL';
+}
+
+function getActiveSppgScopeRows(rows = globalRAB){
+  const list = rows || [];
+  if(harusFilterSppg(currentProfil)){
+    return list.filter(i => normKey(i.idsppg) === normKey(getMyIdSppg(currentProfil)));
+  }
+  const sel = getSelectedSuperuserSppg();
+  if(sel && sel !== 'ALL'){
+    return list.filter(i => normSppgUpper(i.idsppg) === sel);
+  }
+  return list;
+}
+
+async function initSppgFilterForSuperuser(sppgMasterRows = [], fallbackRows = []){
+  const wrapper = document.getElementById('filterSppgWrapper');
+  const select = document.getElementById('filterSppg');
+  if(!wrapper || !select) return;
+
+  if(!isSuperuser(currentProfil)){
+    wrapper.classList.add('hidden');
+    select.value = 'ALL';
+    return;
+  }
+
+  const prevSelected = select.value || 'ALL';
+  const opsiMap = new Map();
+
+  (sppgMasterRows || []).forEach(s=>{
+    const kode = String(s.idsppg || s.id_sppg || '').trim();
+    if(!kode) return;
+    const nama = String(s.namasppg || s.nama_sppg || '').trim();
+    opsiMap.set(normSppgUpper(kode), {
+      value: kode,
+      label: nama ? `${kode} - ${nama}` : kode
+    });
+  });
+
+  (fallbackRows || []).forEach(r=>{
+    const kode = String(r.idsppg || '').trim();
+    if(!kode) return;
+    const key = normSppgUpper(kode);
+    if(!opsiMap.has(key)){
+      opsiMap.set(key, { value: kode, label: kode });
+    }
+  });
+
+  const sortedOptions = Array.from(opsiMap.values()).sort((a,b)=>
+    a.label.localeCompare(b.label, 'id', { numeric:true, sensitivity:'base' })
+  );
+
+  select.innerHTML = `<option value="ALL">Semua SPPG (Semua Data)</option>` + sortedOptions
+    .map(opt=>`<option value="${opt.value}">${opt.label}</option>`)
+    .join('');
+
+  const hasPrev = Array.from(select.options).some(o=>normSppgUpper(o.value)===normSppgUpper(prevSelected));
+  select.value = hasPrev ? prevSelected : 'ALL';
+  wrapper.classList.remove('hidden');
+}
+
+function onFilterSppgChange(){
+  updateStatusPanel();
+  terapkanFilter();
+  if(!document.getElementById('modalUbahStatus').classList.contains('hidden')){
+    renderModalStatusList();
+  }
+}
 
 function getLookupIdSppg(){
   const rawInput = document.getElementById('input_idsppg')?.value;
@@ -184,6 +258,7 @@ async function checkAuthAndLoad(){
   }
 
   kunciInputIdSppg(p, 'input_idsppg');
+  await initSppgFilterForSuperuser();
   await isiDatalistSppg(p, 'listSppg');
 
   const today = todayJkt();
@@ -215,6 +290,15 @@ async function loadDataRAB(){
   const { data, error } = await q;
   if(error){ tbody.innerHTML=`<tr><td colspan="15" class="p-6 text-center text-red-500">Gagal: ${error.message}</td></tr>`; updateStatusPanel(); return; }
   globalRAB = filterListSppg(currentProfil, data);
+  if(isSuperuser(currentProfil)){
+    if(!masterSppgList.length){
+      try {
+        const { data: sppgData } = await _supabase.rpc('list_master_sppg');
+        if(sppgData) masterSppgList = sppgData;
+      } catch (_) {}
+    }
+    await initSppgFilterForSuperuser(masterSppgList, globalRAB);
+  }
   updateStatusPanel(); terapkanFilter();
 }
 
@@ -222,7 +306,8 @@ function updateStatusPanel(){
   const tgl = document.getElementById('panelTanggalStatus').value;
   const badge=document.getElementById('panelBadgeStatus'), lbl=document.getElementById('panelStatusLabel');
   document.getElementById('panelTanggalInfo').textContent = `Tanggal: ${tgl ? fmtTgl(tgl) : '-'}`;
-  const rows = tgl ? globalRAB.filter(i=>i.tanggal && String(i.tanggal).split('T')[0]===tgl) : [];
+  const scopedRows = getActiveSppgScopeRows(globalRAB);
+  const rows = tgl ? scopedRows.filter(i=>i.tanggal && String(i.tanggal).split('T')[0]===tgl) : [];
   let cD=0, nD=0, cF=0, nF=0;
   rows.forEach(i=>{ const nom=parseFloat(i.jumlah)||0; (i.statusrab||'Draft').toLowerCase()==='final' ? (cF++,nF+=nom) : (cD++,nD+=nom); });
 
@@ -243,7 +328,8 @@ function terapkanFilter(){
   const s = document.getElementById('filterTanggalMulai').value, e = document.getElementById('filterTanggalSelesai').value;
   if(s && !e){ document.getElementById('panelTanggalStatus').value=s; updateStatusPanel(); }
 
-  const filtered = globalRAB.filter(i=>{
+  const scopedRows = getActiveSppgScopeRows(globalRAB);
+  const filtered = scopedRows.filter(i=>{
     const teks = [i.namabarang,i.idsppg,i.idrab,i.jenisbarang,i.kategoribarang,i.kategorilpdh].join(' ').toLowerCase();
     const d = i.tanggal ? String(i.tanggal).split('T')[0] : '';
     return (!kw || teks.includes(kw)) && (!st || (i.statusrab||'Draft').toLowerCase()===st) && ((!s&&!e) || (d && (!s||d>=s) && (!e||d<=e)));
@@ -251,7 +337,13 @@ function terapkanFilter(){
   renderTabelUtama(filtered);
 }
 
-function resetFilter(){ ['filterKeyword','filterStatusRab','filterTanggalMulai','filterTanggalSelesai'].forEach(id=>document.getElementById(id).value=''); terapkanFilter(); }
+function resetFilter(){
+  const selSppg = document.getElementById('filterSppg');
+  if(selSppg) selSppg.value = 'ALL';
+  ['filterKeyword','filterStatusRab','filterTanggalMulai','filterTanggalSelesai'].forEach(id=>document.getElementById(id).value='');
+  updateStatusPanel();
+  terapkanFilter();
+}
 
 function renderTabelUtama(list){
   const tbody = document.getElementById('tabelRAB');
@@ -303,6 +395,7 @@ async function hapusTerpilih(){
     .in('idrab',ids)
     .ilike('statusrab','draft');
   if(harusFilterSppg(currentProfil)) q = q.eq('idsppg', getMyIdSppg(currentProfil));
+  else if(getSelectedSuperuserSppg() !== 'ALL') q = q.eq('idsppg', getSelectedSuperuserSppg());
   const { error } = await q;
   if(error){ alert('Gagal menghapus: '+error.message); return; }
   alert(`${ids.length} data Draft berhasil dihapus!`);
@@ -317,7 +410,10 @@ function openModalUbahStatus(){
   document.getElementById('modalUbahStatus').classList.remove('hidden');
 }
 function closeModalUbahStatus(){ document.getElementById('modalUbahStatus').classList.add('hidden'); }
-const getRowsByDate = d => d ? globalRAB.filter(i=>i.tanggal && String(i.tanggal).split('T')[0]===d) : [];
+const getRowsByDate = d => {
+  const scopedRows = getActiveSppgScopeRows(globalRAB);
+  return d ? scopedRows.filter(i=>i.tanggal && String(i.tanggal).split('T')[0]===d) : [];
+};
 
 function renderModalStatusList(){
   const d = document.getElementById('statusModalTanggal').value, rows = getRowsByDate(d);
@@ -339,6 +435,7 @@ document.getElementById('formUbahStatus').addEventListener('submit', async(e)=>{
   const ids = rows.map(r=>r.idrab), uid = (await _supabase.auth.getUser()).data.user?.id || null;
   let q = _supabase.from('rab_bahan_baku').update({statusrab:target,edit_at:new Date().toISOString(),edit_by:uid}).in('idrab',ids);
   if(harusFilterSppg(currentProfil)) q = q.eq('idsppg', getMyIdSppg(currentProfil));
+  else if(getSelectedSuperuserSppg() !== 'ALL') q = q.eq('idsppg', getSelectedSuperuserSppg());
   const { error } = await q;
   if(error){ alert('Gagal ubah status: '+error.message); return; }
   document.getElementById('panelTanggalStatus').value = d;
@@ -351,6 +448,9 @@ function openModalInput(){
   if(!izinHalaman.can_add){ alert('Kamu tidak punya izin Tambah.'); return; }
   document.getElementById('input_tanggal').value = todayJkt();
   kunciInputIdSppg(currentProfil, 'input_idsppg');
+  if(isSuperuser(currentProfil) && getSelectedSuperuserSppg() !== 'ALL'){
+    document.getElementById('input_idsppg').value = document.getElementById('filterSppg')?.value || '';
+  }
   document.getElementById('excelGridBody').innerHTML = '';
   for(let i=0;i<10;i++) tambahBarisGrid();
   document.getElementById('modalTambahRAB').classList.remove('hidden');
