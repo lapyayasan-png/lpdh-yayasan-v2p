@@ -30,7 +30,7 @@ input:not([readonly]):not(:disabled):not([type="checkbox"]):focus,textarea:not([
 <div class="flex flex-wrap justify-between items-center gap-4">
 <div><div class="flex items-center gap-2"><h2 class="text-xl font-bold">RAB Operasional</h2><span id="chipSppg" class="px-2.5 py-0.5 rounded-full bg-teal-50 text-teal-700 text-xs font-semibold hidden"></span></div><p id="subtitleRab" class="text-xs text-slate-500">Kelola transaksi, kegiatan pokok/utama, & input / copy-paste massal biaya operasional SPPG.</p></div>
 <div class="flex flex-wrap gap-2.5">
-<button id="btnBulkDelete" type="button" onclick="hapusTerpilih()" class="hidden px-4 py-2 bg-red-600 text-white rounded-lg text-sm font-semibold"><i class="fa-solid fa-trash-can mr-1"></i> Hapus Terpilih (<span id="selectedCount">0</span>)</button>
+<button id="btnBulkDelete" type="button" onclick="hapusTerpilih()" class="hidden px-4 py-2 bg-red-600 hover:bg-red-700 text-white rounded-lg text-sm font-semibold"><i class="fa-solid fa-trash-can mr-1"></i> Hapus Masal Draft (<span id="selectedCount">0</span>)</button>
 <button id="btnPokokUtama" type="button" onclick="openModalPokokUtama()" class="px-4 py-2 bg-indigo-600 text-white rounded-lg text-sm font-semibold"><i class="fa-solid fa-star mr-1"></i> Kegiatan Pokok/Utama</button>
 <button id="btnUbahStatus" type="button" onclick="openModalUbahStatus()" class="px-4 py-2 bg-amber-500 text-white rounded-lg text-sm font-semibold"><i class="fa-solid fa-arrows-rotate mr-1"></i> Ubah Status RAB</button>
 <button id="btnTambahRab" type="button" onclick="openModalInput()" class="px-4 py-2 bg-[#49c5b6] text-white rounded-lg text-sm font-semibold"><i class="fa-solid fa-file-excel mr-1"></i> Input / Paste Masal</button>
@@ -65,7 +65,7 @@ input:not([readonly]):not(:disabled):not([type="checkbox"]):focus,textarea:not([
 
 <div class="overflow-x-auto">
 <table class="w-full text-left border-collapse">
-<thead><tr class="border-b text-[11px] font-bold text-slate-600 uppercase bg-slate-100"><th id="thCheckbox" class="p-3 w-10 text-center"><input type="checkbox" id="checkAll" onchange="toggleSelectAll(this)"></th><th class="p-3">ID RAB OP</th><th class="p-3">ID Barang</th><th class="p-3">ID SPPG</th><th class="p-3">Tanggal</th><th class="p-3">Nama Barang</th><th class="p-3 text-right">Qty</th><th class="p-3">Satuan</th><th class="p-3">Jenis</th><th class="p-3">Kat. Barang</th><th class="p-3">Kat. LPDH</th><th class="p-3 text-right">Harga Satuan</th><th class="p-3 text-right">Jumlah (Rp)</th><th class="p-3 text-center">Status</th><th class="p-3">Tgl Update</th></tr></thead>
+<thead><tr class="border-b text-[11px] font-bold text-slate-600 uppercase bg-slate-100"><th id="thCheckbox" class="p-3 w-10 text-center" title="Pilih semua baris status Draft"><input type="checkbox" id="checkAll" onchange="toggleSelectAll(this)"></th><th class="p-3">ID RAB OP</th><th class="p-3">ID Barang</th><th class="p-3">ID SPPG</th><th class="p-3">Tanggal</th><th class="p-3">Nama Barang</th><th class="p-3 text-right">Qty</th><th class="p-3">Satuan</th><th class="p-3">Jenis</th><th class="p-3">Kat. Barang</th><th class="p-3">Kat. LPDH</th><th class="p-3 text-right">Harga Satuan</th><th class="p-3 text-right">Jumlah (Rp)</th><th class="p-3 text-center">Status</th><th class="p-3">Tgl Update</th></tr></thead>
 <tbody id="tabelRAB" class="text-xs divide-y"><tr><td colspan="15" class="p-6 text-center text-slate-400">Memuat data...</td></tr></tbody>
 </table>
 </div>
@@ -128,7 +128,7 @@ input:not([readonly]):not(:disabled):not([type="checkbox"]):focus,textarea:not([
 <div class="px-5 py-3.5 bg-[#49c5b6] text-white flex justify-between items-center"><h3 class="font-bold text-sm"><i class="fa-solid fa-file-excel mr-1.5"></i>Input Massal RAB Operasional (Copy-Paste Excel)</h3><button type="button" onclick="closeModalInput()">✕</button></div>
 <div class="p-5 space-y-4 overflow-y-auto flex-1">
 <div class="grid grid-cols-1 md:grid-cols-3 gap-4 p-3.5 bg-slate-50 border rounded-xl">
-<div><label class="block text-xs font-semibold mb-1">ID SPPG *</label><input id="input_idsppg" list="listSppg" placeholder="Contoh: VVJW3C8J" required class="w-full px-3 py-1.5 border rounded-lg text-xs bg-white font-mono"><datalist id="listSppg"></datalist></div>
+<div><label class="block text-xs font-semibold mb-1">ID SPPG *</label><input id="input_idsppg" list="listSppg" placeholder="Contoh: VVJW3C8J" required oninput="validasiUlangGrid()" onchange="validasiUlangGrid()" class="w-full px-3 py-1.5 border rounded-lg text-xs bg-white font-mono"><datalist id="listSppg"></datalist></div>
 <div><label class="block text-xs font-semibold mb-1">Tanggal Transaksi *</label><input type="date" id="input_tanggal" required onchange="validasiUlangGrid()" class="w-full px-3 py-1.5 border rounded-lg text-xs bg-white"></div>
 <div><label class="block text-xs font-semibold mb-1">Status RAB Awal</label><select id="input_statusrab" class="w-full px-3 py-1.5 border rounded-lg text-xs bg-white font-medium"><option value="Draft" selected>Draft</option><option value="Final">Final</option></select></div>
 </div>
@@ -155,13 +155,39 @@ input:not([readonly]):not(:disabled):not([type="checkbox"]):focus,textarea:not([
 let izinHalaman = { can_view:true, can_add:true, can_edit:true, can_delete:false };
 let currentProfil = null, globalRAB = [], masterBarangList = [], masterRelawanList = [], masterKpmList = [];
 
+const ROLE_HAPUS_DRAFT = ['ka_plo_pic', 'superuser'];
 const fmtRp = v => new Intl.NumberFormat('id-ID',{style:'currency',currency:'IDR',maximumFractionDigits:2}).format(Number(v)||0);
 const fmtTgl = s => { if(!s) return '-'; const [y,m,d]=String(s).split('T')[0].split('-'); return (y&&m&&d)?`${d}/${m}/${y}`:s; };
 const todayJkt = () => new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Jakarta'}).format(new Date());
 const isActiveStatus = v => String(v||'').trim().toLowerCase() === 'aktif';
+const normKey = v => v == null ? '' : String(v).trim().toLowerCase();
+const isDraftRow = item => (item?.statusrab || 'Draft').trim().toLowerCase() === 'draft';
+const bolehHapusMasalDraft = () => Boolean(izinHalaman?.can_delete) || ROLE_HAPUS_DRAFT.includes(String(currentProfil?.role || '').trim().toLowerCase());
 const badgeStatus = s => (s||'Draft').toLowerCase()==='final'
   ? '<span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800">Final</span>'
   : '<span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-800">Draft</span>';
+
+function getLookupIdSppg(){
+  const rawInput = document.getElementById('input_idsppg')?.value;
+  if(harusFilterSppg(currentProfil)){
+    return getMyIdSppg(currentProfil);
+  }
+  return String(rawInput || '').trim();
+}
+
+function getFilteredMasterBarang(targetIdSppg = ''){
+  const activeSppg = normKey(targetIdSppg || getLookupIdSppg());
+  return masterBarangList.filter(item => {
+    if(item.is_deleted === true) return false;
+    if(harusFilterSppg(currentProfil)){
+      return normKey(item.idsppg) === normKey(getMyIdSppg(currentProfil));
+    }
+    if(activeSppg && item.idsppg != null && String(item.idsppg).trim() !== ''){
+      return normKey(item.idsppg) === activeSppg;
+    }
+    return true;
+  });
+}
 
 async function checkAuthAndLoad(){
   const auth = await initSidebar('rab_operasional');
@@ -177,7 +203,7 @@ async function checkAuthAndLoad(){
   if(harusFilterSppg(p)) document.getElementById('subtitleRab').textContent = `Menampilkan RAB Operasional SPPG Anda (${getMyIdSppg(p)}) • Kelola transaksi, kegiatan pokok/utama, & input massal.`;
   if(!izinHalaman.can_add){ document.getElementById('btnTambahRab').style.display='none'; document.getElementById('btnPokokUtama').style.display='none'; }
   if(!izinHalaman.can_edit) document.getElementById('btnUbahStatus').style.display='none';
-  if(!izinHalaman.can_delete) document.getElementById('thCheckbox').style.display='none';
+  if(!bolehHapusMasalDraft()) document.getElementById('thCheckbox').style.display='none';
 
   if(p.role==='superuser'){
     const { data: m } = await _supabase.rpc('list_semua_user');
@@ -202,9 +228,13 @@ async function checkAuthAndLoad(){
 
 async function loadMaster(rpcName, tableName){
   const rpc = await _supabase.rpc(rpcName);
-  if(!rpc.error && rpc.data) return rpc.data.filter(i=>i.is_deleted!==true);
-  const { data } = await _supabase.from(tableName).select('*').eq('is_deleted',false);
-  return data || [];
+  if(!rpc.error && rpc.data){
+    return filterListSppg(currentProfil, rpc.data).filter(i=>i.is_deleted!==true);
+  }
+  let q = _supabase.from(tableName).select('*').eq('is_deleted',false);
+  if(harusFilterSppg(currentProfil)) q = q.eq('idsppg', getMyIdSppg(currentProfil));
+  const { data } = await q;
+  return filterListSppg(currentProfil, data || []);
 }
 async function loadMasterBarang(){ masterBarangList = await loadMaster('list_master_barang','master_barang'); }
 async function loadMasterRelawan(){ masterRelawanList = await loadMaster('list_master_relawan','master_relawan'); }
@@ -266,31 +296,50 @@ function renderTabelUtama(list){
   document.getElementById('totalSumJumlah').textContent = fmtRp(total);
 
   tbody.innerHTML = list.map(i=>{
-    const cb = izinHalaman.can_delete ? `<td class="p-3 text-center"><input type="checkbox" value="${i.idrabop}" onchange="updateBulkDeleteButton()" class="row-checkbox"></td>` : '<td style="display:none"></td>';
+    const isDraft = isDraftRow(i);
+    const cb = bolehHapusMasalDraft()
+      ? (isDraft
+          ? `<td class="p-3 text-center"><input type="checkbox" value="${i.idrabop}" data-status="Draft" onchange="updateBulkDeleteButton()" class="row-checkbox cursor-pointer"></td>`
+          : `<td class="p-3 text-center text-slate-300" title="Status Final tidak bisa dihapus"><i class="fa-solid fa-lock text-[11px]"></i></td>`)
+      : '<td style="display:none"></td>';
     return `<tr class="hover:bg-slate-50">${cb}<td class="p-3 font-mono font-semibold">${i.idrabop||'-'}</td><td class="p-3 font-mono">${i.idmasterbarang||'-'}</td><td class="p-3 font-mono">${i.idsppg||'-'}</td><td class="p-3">${fmtTgl(i.tanggal)}</td><td class="p-3 font-semibold">${i.namabarang||'-'}</td><td class="p-3 text-right font-medium">${Number(i.quantity||0).toLocaleString('id-ID')}</td><td class="p-3">${i.satuan||'-'}</td><td class="p-3">${i.jenisbarang||'-'}</td><td class="p-3">${i.kategoribarang||'-'}</td><td class="p-3">${i.kategorilpdh||'-'}</td><td class="p-3 text-right">${fmtRp(i.hargasatuan)}</td><td class="p-3 text-right font-bold text-emerald-700">${fmtRp(i.jumlah)}</td><td class="p-3 text-center">${badgeStatus(i.statusrab)}</td><td class="p-3 text-slate-500">${fmtTgl(i.tanggalupadateharga)}</td></tr>`;
   }).join('');
   updateBulkDeleteButton();
 }
 
-function toggleSelectAll(src){ document.querySelectorAll('.row-checkbox').forEach(cb=>cb.checked=src.checked); updateBulkDeleteButton(); }
+function toggleSelectAll(src){
+  document.querySelectorAll('.row-checkbox').forEach(cb=>{
+    if(cb.dataset.status === 'Draft') cb.checked = src.checked;
+  });
+  updateBulkDeleteButton();
+}
+
 function updateBulkDeleteButton(){
-  if(!izinHalaman.can_delete) return;
-  const c = document.querySelectorAll('.row-checkbox:checked'), t = document.querySelectorAll('.row-checkbox');
-  document.getElementById('selectedCount').textContent = c.length;
-  document.getElementById('btnBulkDelete').classList.toggle('hidden', c.length===0);
-  document.getElementById('checkAll').checked = t.length>0 && c.length===t.length;
+  if(!bolehHapusMasalDraft()) return;
+  const draftCheckboxes = [...document.querySelectorAll('.row-checkbox[data-status="Draft"]')];
+  const checkedDraft = draftCheckboxes.filter(cb=>cb.checked);
+  document.getElementById('selectedCount').textContent = checkedDraft.length;
+  document.getElementById('btnBulkDelete').classList.toggle('hidden', checkedDraft.length===0);
+  document.getElementById('checkAll').checked = draftCheckboxes.length>0 && checkedDraft.length===draftCheckboxes.length;
 }
 
 async function hapusTerpilih(){
-  if(!izinHalaman.can_delete){ alert('Kamu tidak punya izin Hapus.'); return; }
-  const ids = [...document.querySelectorAll('.row-checkbox:checked')].map(cb=>cb.value);
-  if(ids.length===0 || !confirm(`Hapus ${ids.length} data RAB Operasional yang dipilih?`)) return;
+  if(!bolehHapusMasalDraft()){ alert('Kamu tidak punya izin Hapus.'); return; }
+  const checkedDraft = [...document.querySelectorAll('.row-checkbox[data-status="Draft"]:checked')];
+  const ids = checkedDraft.map(cb=>cb.value);
+  if(ids.length===0){ alert('Hanya data berstatus Draft yang bisa dihapus masal. Data Final tidak dapat dihapus.'); return; }
+  if(!confirm(`Hapus masal ${ids.length} data RAB Operasional berstatus Draft yang dipilih? (Data Final tidak akan dihapus)`)) return;
+
   const uid = (await _supabase.auth.getUser()).data.user?.id || null;
-  let q = _supabase.from('rab_operasional').update({is_deleted:true,deleted_at:new Date().toISOString(),deleted_by:uid}).in('idrabop',ids);
+  let q = _supabase.from('rab_operasional')
+    .update({is_deleted:true,deleted_at:new Date().toISOString(),deleted_by:uid})
+    .in('idrabop',ids)
+    .ilike('statusrab','draft');
   if(harusFilterSppg(currentProfil)) q = q.eq('idsppg', getMyIdSppg(currentProfil));
   const { error } = await q;
   if(error){ alert('Gagal menghapus: '+error.message); return; }
-  alert('Data terpilih berhasil dihapus!'); loadDataRAB();
+  alert(`${ids.length} data Draft berhasil dihapus!`);
+  await loadDataRAB();
 }
 
 /* Kegiatan Pokok / Utama */
@@ -305,12 +354,12 @@ function closeModalPokokUtama(){ document.getElementById('modalPokokUtama').clas
 
 function hitungSumHonorRelawan(idsppg){
   return masterRelawanList
-    .filter(r=>isActiveStatus(r.status) && (!idsppg || String(r.idsppg||'').trim().toLowerCase()===idsppg.toLowerCase()))
+    .filter(r=>isActiveStatus(r.status) && (!idsppg || normKey(r.idsppg)===normKey(idsppg)))
     .reduce((s,r)=>s+(parseFloat(r.salary)||0),0);
 }
 function hitungSumHonorKpm(idsppg, role){
   return masterKpmList
-    .filter(k=>isActiveStatus(k.status) && (!idsppg || String(k.idsppg||'').trim().toLowerCase()===idsppg.toLowerCase()))
+    .filter(k=>isActiveStatus(k.status) && (!idsppg || normKey(k.idsppg)===normKey(idsppg)))
     .filter(k=>{
       const g = `${k.kategoribarang||''} ${k.kategori||''} ${k.jenis||''} ${k.jenis_kpm||''} ${k.jeniskpm||''} ${k.namakpm||''}`.toLowerCase();
       return role==='sekolah' ? (g.includes('sekolah')||g.includes('pic sekolah')) : (g.includes('posyandu')||g.includes('pic posyandu'));
@@ -356,7 +405,7 @@ async function simpanPokokUtama(){
   for(const r of document.querySelectorAll('#pokokGridBody tr')){
     const namabarang = r.querySelector('.pokok-namabarang').value.trim(), qty = parseFloat(r.querySelector('.pokok-quantity').value)||0;
     const hrRaw = r.querySelector('.pokok-hargasatuan').value, hargasatuan = hrRaw==='' ? 0 : (parseFloat(hrRaw)||0);
-    if(qty<=0) continue; // Quantity 0 atau kosong tidak disimpan
+    if(qty<=0) continue;
     payload.push({
       idsppg, idmasterbarang:null, tanggal, jenisbarang:r.querySelector('.pokok-jenisbarang').value.trim(),
       kategoribarang:r.querySelector('.pokok-kategoribarang').value.trim(), kategorilpdh:r.querySelector('.pokok-kategorilpdh').value.trim(),
@@ -440,19 +489,20 @@ function updateStatistikModal(){
 }
 function validasiUlangGrid(){ document.querySelectorAll('#excelGridBody tr').forEach(r=>{ const el=r.querySelector('.namabarang'); if(el.value.trim()) autoisiBarang(el); }); }
 
-function cariHargaPalingSesuai(nama, tglStr){
+function cariHargaPalingSesuai(nama, tglStr, targetIdSppg = ''){
   if(!tglStr || !nama) return null;
   const tgl = new Date(tglStr);
-  const list = masterBarangList.filter(i=>(i.namabarang||'').trim().toLowerCase()===nama.toLowerCase() && (!(i.tanggalupdateharga||i.tanggalupadateharga) || new Date(i.tanggalupdateharga||i.tanggalupadateharga)<=tgl));
+  const candidates = getFilteredMasterBarang(targetIdSppg);
+  const list = candidates.filter(i=>normKey(i.namabarang)===normKey(nama) && (!(i.tanggalupdateharga||i.tanggalupadateharga) || new Date(i.tanggalupdateharga||i.tanggalupadateharga)<=tgl));
   if(!list.length) return null;
   list.sort((a,b)=>new Date(b.tanggalupdateharga||b.tanggalupadateharga||0)-new Date(a.tanggalupdateharga||a.tanggalupadateharga||0));
   return list[0];
 }
 
 function autoisiBarang(el){
-  const r = el.closest('tr'), kw = el.value.trim().toLowerCase(), tgl = document.getElementById('input_tanggal').value;
+  const r = el.closest('tr'), kw = el.value.trim().toLowerCase(), tgl = document.getElementById('input_tanggal').value, idsppg = getLookupIdSppg();
   if(!tgl && kw){ alert('Isi Tanggal Transaksi terlebih dahulu!'); el.value=''; return; }
-  const m = cariHargaPalingSesuai(kw, tgl);
+  const m = cariHargaPalingSesuai(kw, tgl, idsppg);
   if(m){
     const th = m.tanggalupdateharga || m.tanggalupadateharga || '';
     r.querySelector('.idmasterbarang').value = m.idmasterbarang||m.idbarang||'';
@@ -505,9 +555,9 @@ async function simpanDataMassal(){
 
   for(const [idx,r] of rows.entries()){
     const nama = r.querySelector('.namabarang').value.trim(), qty = parseFloat(r.querySelector('.quantity').value)||0;
-    if(!nama && qty<=0) continue; // Baris kosong atau quantity 0 tidak disimpan
+    if(!nama && qty<=0) continue;
     if(!nama){ alert(`Baris ke-${idx+1}: Nama Barang wajib diisi jika Quantity > 0!`); return; }
-    if(qty<=0) continue; // Quantity 0 atau kosong tidak disimpan
+    if(qty<=0) continue;
     const satuan = r.querySelector('.satuan').value.trim(), harga = parseFloat(r.querySelector('.hargasatuan').value)||0;
     if(!satuan || harga<=0){ alert(`Baris ke-${idx+1} (${nama}): Barang tidak ditemukan di master_barang atau harga 0.`); return; }
     payload.push({
