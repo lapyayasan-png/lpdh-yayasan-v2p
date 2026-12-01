@@ -43,9 +43,11 @@
                         <p id="subtitlePetugas" class="text-xs text-slate-500">Klik pada nama petugas untuk melihat detail lengkap dan melakukan perubahan data.</p>
                     </div>
                     <div class="flex flex-wrap items-center gap-3 w-full md:w-auto">
-                        <select id="filterIdSppg" onchange="renderFilteredTable()" aria-label="Filter ID SPPG" class="px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white text-slate-700 font-mono">
-                            <option value="">Semua ID SPPG</option>
-                        </select>
+                        <div id="filterSppgWrapper" class="hidden w-full sm:w-auto md:w-64">
+                            <select id="filterSppg" onchange="renderFilteredTable()" aria-label="Filter ID SPPG" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white text-slate-700">
+                                <option value="ALL">Semua SPPG (Semua Data)</option>
+                            </select>
+                        </div>
                         <div class="relative flex-1 md:w-64">
                             <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
                             <input type="text" id="searchInput" oninput="renderFilteredTable()" placeholder="Cari nama, NIK, SPPG..." class="w-full pl-8 pr-3 py-2 border border-slate-300 rounded-lg text-sm bg-white text-slate-700">
@@ -148,10 +150,69 @@
         let currentUserId = null;
         let allPetugasList = [];
 
+        function normSppg(val) {
+            return String(val ?? '').trim().toUpperCase();
+        }
+
+        function isSuperuser(profil) {
+            return String(profil?.role || '').toLowerCase() === 'superuser';
+        }
+
         function setFormDisabled(st) {
             document.querySelectorAll('#editForm input, #editForm textarea, #editForm select').forEach(i => {
                 if (i.id !== 'edit_idpetugas' && i.id !== 'edit_idsppg') i.disabled = st;
             });
+        }
+
+        async function initSppgFilterForSuperuser(profil, fallbackRows = []) {
+            const wrapper = document.getElementById('filterSppgWrapper');
+            const select = document.getElementById('filterSppg');
+            if (!wrapper || !select) return;
+
+            if (!isSuperuser(profil)) {
+                wrapper.classList.add('hidden');
+                select.value = 'ALL';
+                return;
+            }
+
+            const prevSelected = select.value || 'ALL';
+            const opsiMap = new Map();
+
+            try {
+                const { data: sppgMaster } = await _supabase.rpc('list_master_sppg');
+                (sppgMaster || []).forEach(s => {
+                    const kode = String(s.idsppg || s.id_sppg || '').trim();
+                    if (!kode) return;
+                    const nama = String(s.namasppg || s.nama_sppg || '').trim();
+                    opsiMap.set(normSppg(kode), {
+                        value: kode,
+                        label: nama ? `${kode} - ${nama}` : kode
+                    });
+                });
+            } catch (_) {
+                // Abaikan jika gagal ambil master SPPG, lanjut pakai fallback dari data
+            }
+
+            (fallbackRows || []).forEach(r => {
+                const kode = String(r.idsppg || '').trim();
+                if (!kode) return;
+                const key = normSppg(kode);
+                if (!opsiMap.has(key)) {
+                    opsiMap.set(key, { value: kode, label: kode });
+                }
+            });
+
+            const sortedOptions = Array.from(opsiMap.values()).sort((a, b) =>
+                a.label.localeCompare(b.label, 'id', { numeric: true, sensitivity: 'base' })
+            );
+
+            select.innerHTML = `<option value="ALL">Semua SPPG (Semua Data)</option>` + sortedOptions
+                .map(opt => `<option value="${opt.value}">${opt.label}</option>`)
+                .join('');
+
+            const hasPrev = Array.from(select.options).some(o => normSppg(o.value) === normSppg(prevSelected));
+            select.value = hasPrev ? prevSelected : 'ALL';
+            wrapper.classList.remove('hidden');
         }
 
         async function checkAuthAndLoad() {
@@ -178,34 +239,9 @@
                 const badge = document.getElementById('badgeApprove');
                 if (badge && count > 0) { badge.textContent = count; badge.classList.remove('hidden'); }
             }
+            await initSppgFilterForSuperuser(profil);
             fetchPetugasData();
             isiDatalistSppg(profil, 'listSppg');
-        }
-
-        function populateIdSppgFilter(list) {
-            const select = document.getElementById('filterIdSppg');
-            if (!select) return;
-
-            const previousValue = select.value;
-            const uniqueIds = [...new Set(
-                (list || [])
-                    .map(item => (item.idsppg || '').trim())
-                    .filter(Boolean)
-            )].sort((a, b) => a.localeCompare(b));
-
-            select.innerHTML = '<option value="">Semua ID SPPG</option>';
-            uniqueIds.forEach(idsppg => {
-                const opt = document.createElement('option');
-                opt.value = idsppg;
-                opt.textContent = idsppg;
-                select.appendChild(opt);
-            });
-
-            if (previousValue && uniqueIds.includes(previousValue)) {
-                select.value = previousValue;
-            } else {
-                select.value = '';
-            }
         }
 
         async function fetchPetugasData() {
@@ -217,24 +253,28 @@
             }
             const activeOnly = (data || []).filter(item => item.is_deleted !== true);
             allPetugasList = filterListSppg(currentProfil, activeOnly);
-            populateIdSppgFilter(allPetugasList);
+            if (isSuperuser(currentProfil)) {
+                await initSppgFilterForSuperuser(currentProfil, allPetugasList);
+            }
             renderFilteredTable();
         }
 
         function renderFilteredTable() {
             const tbody = document.getElementById('petugasTableBody');
-            const selectedSppg = (document.getElementById('filterIdSppg')?.value || '').trim();
             const keyword = (document.getElementById('searchInput').value || '').toLowerCase().trim();
+            const selectedSppg = isSuperuser(currentProfil)
+                ? normSppg(document.getElementById('filterSppg')?.value || 'ALL')
+                : 'ALL';
 
             const list = allPetugasList.filter(item => {
-                const itemSppg = (item.idsppg || '').trim();
-                if (selectedSppg && itemSppg !== selectedSppg) return false;
-
+                if (isSuperuser(currentProfil) && selectedSppg && selectedSppg !== 'ALL') {
+                    if (normSppg(item.idsppg) !== selectedSppg) return false;
+                }
                 if (!keyword) return true;
                 return (
                     (item.nama || '').toLowerCase().includes(keyword) ||
                     (item.nik || '').toLowerCase().includes(keyword) ||
-                    itemSppg.toLowerCase().includes(keyword) ||
+                    (item.idsppg || '').toLowerCase().includes(keyword) ||
                     (item.jabatan || '').toLowerCase().includes(keyword)
                 );
             });
@@ -267,6 +307,12 @@
             document.getElementById('edit_status').value = 'Aktif';
             setFormDisabled(false);
             kunciInputIdSppg(currentProfil, 'edit_idsppg');
+            if (isSuperuser(currentProfil)) {
+                const selectedSppg = document.getElementById('filterSppg')?.value;
+                if (selectedSppg && normSppg(selectedSppg) !== 'ALL') {
+                    document.getElementById('edit_idsppg').value = selectedSppg;
+                }
+            }
             document.getElementById('btnDeletePetugas').classList.add('hidden');
             document.getElementById('btnSubmitForm').style.display = 'inline-block';
             document.getElementById('btnSubmitForm').textContent = 'Simpan';
