@@ -26,7 +26,7 @@ input:not([readonly]):not(:disabled):not([type="checkbox"]):focus,textarea:not([
 <div class="flex flex-wrap justify-between items-center gap-4">
 <div><div class="flex items-center gap-2"><h2 class="text-xl font-bold">RAB Insentif SPPG</h2><span id="chipSppg" class="px-2.5 py-0.5 rounded-full bg-teal-50 text-teal-700 text-xs font-semibold hidden"></span></div><p id="subtitleRab" class="text-xs text-slate-500">Kelola transaksi Insentif SPPG otomatis dari akumulasi jumlah paket di Master KPM (1 data per tanggal).</p></div>
 <div class="flex flex-wrap gap-2.5">
-<button id="btnBulkDelete" type="button" onclick="hapusTerpilih()" class="hidden px-4 py-2 bg-red-600 text-white rounded-lg text-sm font-semibold"><i class="fa-solid fa-trash-can mr-1"></i> Hapus Terpilih (<span id="selectedCount">0</span>)</button>
+<button id="btnBulkDelete" type="button" onclick="hapusTerpilih()" class="hidden px-4 py-2 bg-red-600 hover:bg-red-700 text-white rounded-lg text-sm font-semibold"><i class="fa-solid fa-trash-can mr-1"></i> Hapus Masal Draft (<span id="selectedCount">0</span>)</button>
 <button id="btnUbahStatus" type="button" onclick="openModalUbahStatus()" class="px-4 py-2 bg-amber-500 text-white rounded-lg text-sm font-semibold"><i class="fa-solid fa-arrows-rotate mr-1"></i> Ubah Status RAB</button>
 <button id="btnTambahRab" type="button" onclick="openModalInput()" class="px-4 py-2 bg-[#49c5b6] text-white rounded-lg text-sm font-semibold"><i class="fa-solid fa-plus mr-1"></i> Input RAB Insentif SPPG</button>
 </div>
@@ -60,7 +60,7 @@ input:not([readonly]):not(:disabled):not([type="checkbox"]):focus,textarea:not([
 
 <div class="overflow-x-auto">
 <table class="w-full text-left border-collapse">
-<thead><tr class="border-b text-[11px] font-bold text-slate-600 uppercase bg-slate-100"><th id="thCheckbox" class="p-3 w-10 text-center"><input type="checkbox" id="checkAll" onchange="toggleSelectAll(this)"></th><th class="p-3">ID RAB Insentif</th><th class="p-3">ID SPPG</th><th class="p-3">Tanggal</th><th class="p-3">Nama Barang</th><th class="p-3 text-right">Quantity</th><th class="p-3">Satuan</th><th class="p-3">Jenis</th><th class="p-3">Kat. Barang</th><th class="p-3">Kat. LPDH</th><th class="p-3 text-right">Harga Satuan</th><th class="p-3 text-right">Jumlah (Rp)</th><th class="p-3 text-center">Status</th></tr></thead>
+<thead><tr class="border-b text-[11px] font-bold text-slate-600 uppercase bg-slate-100"><th id="thCheckbox" class="p-3 w-10 text-center" title="Pilih semua baris status Draft"><input type="checkbox" id="checkAll" onchange="toggleSelectAll(this)"></th><th class="p-3">ID RAB Insentif</th><th class="p-3">ID SPPG</th><th class="p-3">Tanggal</th><th class="p-3">Nama Barang</th><th class="p-3 text-right">Quantity</th><th class="p-3">Satuan</th><th class="p-3">Jenis</th><th class="p-3">Kat. Barang</th><th class="p-3">Kat. LPDH</th><th class="p-3 text-right">Harga Satuan</th><th class="p-3 text-right">Jumlah (Rp)</th><th class="p-3 text-center">Status</th></tr></thead>
 <tbody id="tabelRAB" class="text-xs divide-y"><tr><td colspan="13" class="p-6 text-center text-slate-400">Memuat data...</td></tr></tbody>
 </table>
 </div>
@@ -125,12 +125,15 @@ input:not([readonly]):not(:disabled):not([type="checkbox"]):focus,textarea:not([
 <script src="../js/sidebar.js"></script>
 <script>
 const HARGA_INSENTIF_PER_HARI = 2000;
+const ROLE_HAPUS_DRAFT = ['ka_plo_pic', 'superuser'];
 let izinHalaman = { can_view:true, can_add:true, can_edit:true, can_delete:false };
 let currentProfil = null, globalRAB = [], masterKpmList = [];
 
 const fmtRp = v => new Intl.NumberFormat('id-ID',{style:'currency',currency:'IDR',maximumFractionDigits:2}).format(Number(v)||0);
 const fmtTgl = s => { if(!s) return '-'; const [y,m,d]=String(s).split('T')[0].split('-'); return (y&&m&&d)?`${d}/${m}/${y}`:s; };
 const todayJkt = () => new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Jakarta'}).format(new Date());
+const isDraftRow = item => (item?.statusrab || 'Draft').trim().toLowerCase() === 'draft';
+const bolehHapusMasalDraft = () => Boolean(izinHalaman?.can_delete) || ROLE_HAPUS_DRAFT.includes(String(currentProfil?.role || '').trim().toLowerCase());
 const badgeStatus = s => (s||'Draft').toLowerCase()==='final'
   ? '<span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800">Final</span>'
   : '<span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-800">Draft</span>';
@@ -149,7 +152,7 @@ async function checkAuthAndLoad(){
   if(harusFilterSppg(p)) document.getElementById('subtitleRab').textContent = `Menampilkan RAB Insentif SPPG Anda (${getMyIdSppg(p)}) • Otomatis dari akumulasi jumlah paket Master KPM.`;
   if(!izinHalaman.can_add) document.getElementById('btnTambahRab').style.display='none';
   if(!izinHalaman.can_edit) document.getElementById('btnUbahStatus').style.display='none';
-  if(!izinHalaman.can_delete) document.getElementById('thCheckbox').style.display='none';
+  if(!bolehHapusMasalDraft()) document.getElementById('thCheckbox').style.display='none';
 
   if(p.role==='superuser'){
     const { data: m } = await _supabase.rpc('list_semua_user');
@@ -231,31 +234,50 @@ function renderTabelUtama(list){
   document.getElementById('totalSumJumlah').textContent = fmtRp(total);
 
   tbody.innerHTML = list.map(i=>{
-    const cb = izinHalaman.can_delete ? `<td class="p-3 text-center"><input type="checkbox" value="${i.idrabinsentifsppg}" onchange="updateBulkDeleteButton()" class="row-checkbox"></td>` : '<td style="display:none"></td>';
+    const isDraft = isDraftRow(i);
+    const cb = bolehHapusMasalDraft()
+      ? (isDraft
+          ? `<td class="p-3 text-center"><input type="checkbox" value="${i.idrabinsentifsppg}" data-status="Draft" onchange="updateBulkDeleteButton()" class="row-checkbox cursor-pointer"></td>`
+          : `<td class="p-3 text-center text-slate-300" title="Status Final tidak bisa dihapus"><i class="fa-solid fa-lock text-[11px]"></i></td>`)
+      : '<td style="display:none"></td>';
     return `<tr class="hover:bg-slate-50">${cb}<td class="p-3 font-mono font-semibold">${i.idrabinsentifsppg||'-'}</td><td class="p-3 font-mono">${i.idsppg||'-'}</td><td class="p-3">${fmtTgl(i.tanggal)}</td><td class="p-3 font-semibold">${i.namabarang||'-'}</td><td class="p-3 text-right font-bold">${Number(i.quantity||0).toLocaleString('id-ID')}</td><td class="p-3">${i.satuan||'-'}</td><td class="p-3">${i.jenisbarang||'-'}</td><td class="p-3">${i.kategoribarang||'-'}</td><td class="p-3">${i.kategorilpdh||'-'}</td><td class="p-3 text-right">${fmtRp(i.hargasatuan)}</td><td class="p-3 text-right font-bold text-emerald-700">${fmtRp(i.jumlah)}</td><td class="p-3 text-center">${badgeStatus(i.statusrab)}</td></tr>`;
   }).join('');
   updateBulkDeleteButton();
 }
 
-function toggleSelectAll(src){ document.querySelectorAll('.row-checkbox').forEach(cb=>cb.checked=src.checked); updateBulkDeleteButton(); }
+function toggleSelectAll(src){
+  document.querySelectorAll('.row-checkbox').forEach(cb=>{
+    if(cb.dataset.status === 'Draft') cb.checked = src.checked;
+  });
+  updateBulkDeleteButton();
+}
+
 function updateBulkDeleteButton(){
-  if(!izinHalaman.can_delete) return;
-  const c = document.querySelectorAll('.row-checkbox:checked'), t = document.querySelectorAll('.row-checkbox');
-  document.getElementById('selectedCount').textContent = c.length;
-  document.getElementById('btnBulkDelete').classList.toggle('hidden', c.length===0);
-  document.getElementById('checkAll').checked = t.length>0 && c.length===t.length;
+  if(!bolehHapusMasalDraft()) return;
+  const draftCheckboxes = [...document.querySelectorAll('.row-checkbox[data-status="Draft"]')];
+  const checkedDraft = draftCheckboxes.filter(cb=>cb.checked);
+  document.getElementById('selectedCount').textContent = checkedDraft.length;
+  document.getElementById('btnBulkDelete').classList.toggle('hidden', checkedDraft.length===0);
+  document.getElementById('checkAll').checked = draftCheckboxes.length>0 && checkedDraft.length===draftCheckboxes.length;
 }
 
 async function hapusTerpilih(){
-  if(!izinHalaman.can_delete){ alert('Kamu tidak punya izin Hapus.'); return; }
-  const ids = [...document.querySelectorAll('.row-checkbox:checked')].map(cb=>cb.value);
-  if(ids.length===0 || !confirm(`Hapus ${ids.length} data RAB Insentif SPPG yang dipilih?`)) return;
+  if(!bolehHapusMasalDraft()){ alert('Kamu tidak punya izin Hapus.'); return; }
+  const checkedDraft = [...document.querySelectorAll('.row-checkbox[data-status="Draft"]:checked')];
+  const ids = checkedDraft.map(cb=>cb.value);
+  if(ids.length===0){ alert('Hanya data berstatus Draft yang bisa dihapus masal. Data Final tidak dapat dihapus.'); return; }
+  if(!confirm(`Hapus masal ${ids.length} data RAB Insentif SPPG berstatus Draft yang dipilih? (Data Final tidak akan dihapus)`)) return;
+
   const uid = (await _supabase.auth.getUser()).data.user?.id || null;
-  let q = _supabase.from('rab_insentif_sppg').update({is_deleted:true,deleted_at:new Date().toISOString(),deleted_by:uid}).in('idrabinsentifsppg',ids);
+  let q = _supabase.from('rab_insentif_sppg')
+    .update({is_deleted:true,deleted_at:new Date().toISOString(),deleted_by:uid})
+    .in('idrabinsentifsppg',ids)
+    .ilike('statusrab','draft');
   if(harusFilterSppg(currentProfil)) q = q.eq('idsppg', getMyIdSppg(currentProfil));
   const { error } = await q;
   if(error){ alert('Gagal menghapus: '+error.message); return; }
-  alert('Data terpilih berhasil dihapus!'); loadDataRAB();
+  alert(`${ids.length} data Draft berhasil dihapus!`);
+  await loadDataRAB();
 }
 
 /* Modal Input Insentif SPPG */
