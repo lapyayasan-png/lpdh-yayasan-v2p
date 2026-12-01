@@ -31,7 +31,17 @@ input:focus,textarea:focus,select:focus{border-color:#49c5b6!important;box-shado
 
 <div class="bg-white border rounded-xl p-6">
 <div class="flex flex-wrap justify-between items-center gap-4 mb-6"><div><h2 class="text-lg font-bold">Daftar Data Barang</h2><p class="text-xs text-slate-500">Kelola rincian item, harga satuan, kategori LPDH, dan pembaruan harga.</p></div><div class="flex gap-3"><button id="btnBulkDelete" onclick="bulkDeleteBarang()" class="hidden px-4 py-2 bg-red-600 text-white rounded-lg text-sm font-semibold">Hapus Terpilih (<span id="selectedCount">0</span>)</button><button id="btnTambahBarang" onclick="openAddModal()" class="px-4 py-2 bg-[#49c5b6] text-white rounded-lg text-sm font-semibold">+ Tambah Barang</button></div></div>
-<div class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6 bg-slate-50 p-4 rounded-xl border"><div class="md:col-span-2"><label class="block text-xs font-semibold mb-1">Cari Nama Barang</label><input id="searchNamaBarang" oninput="filterData()" placeholder="Ketik nama barang..." class="w-full px-3 py-2 border rounded-lg text-sm"></div><div><label class="block text-xs font-semibold mb-1">Dari Tanggal Update</label><input type="date" id="filterStartDate" onchange="filterData()" class="w-full px-3 py-2 border rounded-lg text-sm"></div><div><label class="block text-xs font-semibold mb-1">Sampai Tanggal Update</label><input type="date" id="filterEndDate" onchange="filterData()" class="w-full px-3 py-2 border rounded-lg text-sm"></div></div>
+<div class="grid grid-cols-1 md:grid-cols-12 gap-4 mb-6 bg-slate-50 p-4 rounded-xl border">
+<div id="filterSppgWrapper" class="hidden md:col-span-3">
+<label for="filterSppg" class="block text-xs font-semibold mb-1">Filter ID SPPG</label>
+<select id="filterSppg" onchange="filterData()" class="w-full px-3 py-2 border rounded-lg text-sm bg-white">
+<option value="ALL">Semua SPPG (Semua Data)</option>
+</select>
+</div>
+<div id="searchBarangWrapper" class="md:col-span-6"><label class="block text-xs font-semibold mb-1">Cari Nama Barang</label><input id="searchNamaBarang" oninput="filterData()" placeholder="Ketik nama barang..." class="w-full px-3 py-2 border rounded-lg text-sm bg-white"></div>
+<div class="md:col-span-3"><label class="block text-xs font-semibold mb-1">Dari Tanggal Update</label><input type="date" id="filterStartDate" onchange="filterData()" class="w-full px-3 py-2 border rounded-lg text-sm bg-white"></div>
+<div class="md:col-span-3"><label class="block text-xs font-semibold mb-1">Sampai Tanggal Update</label><input type="date" id="filterEndDate" onchange="filterData()" class="w-full px-3 py-2 border rounded-lg text-sm bg-white"></div>
+</div>
 <div class="overflow-x-auto"><table class="w-full text-left"><thead><tr class="border-b text-xs uppercase bg-slate-50 text-slate-500"><th id="thCheckbox" class="p-3 w-10 text-center"><input type="checkbox" id="selectAllCheckbox" onchange="toggleSelectAll(this)"></th><th class="p-3">No</th><th class="p-3">ID Barang</th><th class="p-3">Nama Barang</th><th class="p-3">Suplier</th><th class="p-3">Kategori LPDH</th><th class="p-3">Satuan</th><th class="p-3 text-right">Harga Satuan</th><th class="p-3 text-center">Tgl Update</th></tr></thead><tbody id="barangTableBody" class="text-sm divide-y"><tr><td colspan="9" class="p-4 text-center text-slate-400">Memuat...</td></tr></tbody></table></div>
 </div>
 </div>
@@ -68,7 +78,64 @@ let izinHalaman = { can_view:true, can_add:true, can_edit:false, can_delete:true
 let allBarangData = [], allSuplierList = [], suplierMap = {};
 let currentProfil = null, currentIdSppg = '';
 function normalizeKey(k){ return k==null?'':String(k).trim(); }
+function normSppg(k){ return normalizeKey(k).toUpperCase(); }
 function isSuperuser(){ return currentProfil && currentProfil.role === 'superuser'; }
+
+async function initSppgFilterForSuperuser(sppgMasterRows = [], fallbackRows = []){
+  const wrapper = document.getElementById('filterSppgWrapper');
+  const select = document.getElementById('filterSppg');
+  const searchWrap = document.getElementById('searchBarangWrapper');
+  if(!wrapper || !select) return;
+
+  if(!isSuperuser()){
+    wrapper.classList.add('hidden');
+    if(searchWrap){
+      searchWrap.classList.remove('md:col-span-4');
+      searchWrap.classList.add('md:col-span-6');
+    }
+    select.value = 'ALL';
+    return;
+  }
+
+  if(searchWrap){
+    searchWrap.classList.remove('md:col-span-6');
+    searchWrap.classList.add('md:col-span-4');
+  }
+
+  const prevSelected = select.value || 'ALL';
+  const opsiMap = new Map();
+
+  (sppgMasterRows || []).forEach(s=>{
+    const kode = normalizeKey(s.idsppg || s.id_sppg);
+    if(!kode) return;
+    const nama = normalizeKey(s.namasppg || s.nama_sppg);
+    opsiMap.set(normSppg(kode), {
+      value: kode,
+      label: nama ? `${kode} - ${nama}` : kode
+    });
+  });
+
+  (fallbackRows || []).forEach(r=>{
+    const kode = normalizeKey(r.idsppg);
+    if(!kode) return;
+    const key = normSppg(kode);
+    if(!opsiMap.has(key)){
+      opsiMap.set(key, { value: kode, label: kode });
+    }
+  });
+
+  const sortedOptions = Array.from(opsiMap.values()).sort((a,b)=>
+    a.label.localeCompare(b.label, 'id', { numeric:true, sensitivity:'base' })
+  );
+
+  select.innerHTML = `<option value="ALL">Semua SPPG (Semua Data)</option>` + sortedOptions
+    .map(opt=>`<option value="${opt.value}">${opt.label}</option>`)
+    .join('');
+
+  const hasPrev = Array.from(select.options).some(o=>normSppg(o.value)===normSppg(prevSelected));
+  select.value = hasPrev ? prevSelected : 'ALL';
+  wrapper.classList.remove('hidden');
+}
 
 async function checkAuthAndLoad(){
   // Sidebar V3 dari sidebar.js, baca sessionStorage (instan, nggak ngedip)
@@ -96,16 +163,20 @@ async function checkAuthAndLoad(){
     const b = document.getElementById('badgeApprove');
     if(b && c>0){ b.textContent=c; b.classList.remove('hidden'); }
   }
+  await initSppgFilterForSuperuser();
   await fetchSuplierList(); await fetchBarangData(); loadSppgOptions();
 }
 async function loadSppgOptions(){
   const { data } = await _supabase.rpc('list_master_sppg');
   const dl = document.getElementById('listSppg');
-  if(dl && data){
-    const filteredSppg = (!isSuperuser() && currentIdSppg)
-      ? data.filter(s => normalizeKey(s.idsppg) === currentIdSppg)
-      : data;
+  const filteredSppg = (!isSuperuser() && currentIdSppg)
+    ? (data || []).filter(s => normalizeKey(s.idsppg) === currentIdSppg)
+    : (data || []);
+  if(dl){
     dl.innerHTML = filteredSppg.map(s=>`<option value="${s.idsppg||''}">${s.namasppg||''}</option>`).join('');
+  }
+  if(isSuperuser()){
+    await initSppgFilterForSuperuser(data || [], allBarangData);
   }
 }
 async function fetchSuplierList(){
@@ -132,7 +203,10 @@ async function fetchBarangData(){
   allBarangData = (!isSuperuser() && currentIdSppg)
     ? rows.filter(item => normalizeKey(item.idsppg) === currentIdSppg)
     : rows;
-  renderTable(allBarangData); updateSummaryCards(allBarangData); populateDatalist(allBarangData);
+  if(isSuperuser()){
+    await initSppgFilterForSuperuser([], allBarangData);
+  }
+  filterData(); populateDatalist(allBarangData);
 }
 function populateDatalist(data){
   const dl=document.getElementById('barangList'); dl.innerHTML='';
@@ -164,10 +238,16 @@ function updateSummaryCards(data){
   document.getElementById('statTotalKategori').textContent=new Set(data.map(i=>i.kategorilpdh).filter(Boolean)).size.toLocaleString('id-ID');
 }
 function filterData(){
+  const selectedSppg = isSuperuser()
+    ? normSppg(document.getElementById('filterSppg')?.value || 'ALL')
+    : 'ALL';
   const kw=document.getElementById('searchNamaBarang').value.toLowerCase();
   const s=document.getElementById('filterStartDate').value, e=document.getElementById('filterEndDate').value;
   const filtered=allBarangData.filter(item=>{
-    const m=(item.namabarang||'').toLowerCase().includes(kw);
+    if(isSuperuser() && selectedSppg && selectedSppg !== 'ALL'){
+      if(normSppg(item.idsppg) !== selectedSppg) return false;
+    }
+    const m=(item.namabarang||'').toLowerCase().includes(kw) || (item.idsppg||'').toLowerCase().includes(kw);
     let d=true;
     if(item.tanggalupadateharga){ if(s && item.tanggalupadateharga<s) d=false; if(e && item.tanggalupadateharga>e) d=false; }
     else if(s||e) d=false;
@@ -218,6 +298,11 @@ function openAddModal(){
   document.getElementById('edit_idsuplier').value='';
   if(!isSuperuser() && currentIdSppg){
     document.getElementById('edit_idsppg').value=currentIdSppg;
+  } else if(isSuperuser()){
+    const selSppg = document.getElementById('filterSppg')?.value;
+    if(selSppg && normSppg(selSppg) !== 'ALL'){
+      document.getElementById('edit_idsppg').value = selSppg;
+    }
   }
   document.getElementById('edit_namasuplier_select').classList.remove('hidden');
   document.getElementById('edit_namasuplier_select').disabled=false;
