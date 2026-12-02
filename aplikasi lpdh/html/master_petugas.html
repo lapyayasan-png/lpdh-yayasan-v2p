@@ -104,7 +104,14 @@
                     </div>
                     <div>
                         <label class="block text-xs font-semibold text-slate-600 mb-1">Jabatan</label>
-                        <input type="text" id="edit_jabatan" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white text-slate-700">
+                        <select id="edit_jabatan" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white text-slate-700">
+                            <option value="">-- Pilih Jabatan --</option>
+                            <option value="Kepala SPPG">Kepala SPPG</option>
+                            <option value="PLO Gizi">PLO Gizi</option>
+                            <option value="PLO Keuangan">PLO Keuangan</option>
+                            <option value="PIC Yayasan">PIC Yayasan</option>
+                            <option value="Asisten Lapangan">Asisten Lapangan</option>
+                        </select>
                     </div>
                     <div class="md:col-span-2">
                         <label class="block text-xs font-semibold text-slate-600 mb-1">Alamat</label>
@@ -304,6 +311,7 @@
             if (!izinHalaman.can_add) { alert('Kamu tidak punya izin Tambah.'); return; }
             document.getElementById('editForm').reset();
             document.getElementById('edit_idpetugas').value = '';
+            document.getElementById('edit_jabatan').value = '';
             document.getElementById('edit_status').value = 'Aktif';
             setFormDisabled(false);
             kunciInputIdSppg(currentProfil, 'edit_idsppg');
@@ -341,7 +349,21 @@
             document.getElementById('edit_idsppg').value = d.idsppg || '';
             document.getElementById('edit_nik').value = d.nik || '';
             document.getElementById('edit_nama').value = d.nama || '';
-            document.getElementById('edit_jabatan').value = d.jabatan || '';
+
+            const jabatanSelect = document.getElementById('edit_jabatan');
+            const jabatanVal = (d.jabatan || '').trim();
+            // Bersihkan opsi dinamis lama jika sebelumnya pernah ditambahkan
+            Array.from(jabatanSelect.options).forEach(opt => {
+                if (opt.dataset.legacy === 'true') opt.remove();
+            });
+            if (jabatanVal && !Array.from(jabatanSelect.options).some(o => o.value.toLowerCase() === jabatanVal.toLowerCase())) {
+                const legacyOpt = new Option(jabatanVal, jabatanVal);
+                legacyOpt.dataset.legacy = 'true';
+                jabatanSelect.add(legacyOpt);
+            }
+            const matchedOpt = Array.from(jabatanSelect.options).find(o => o.value.toLowerCase() === jabatanVal.toLowerCase());
+            jabatanSelect.value = matchedOpt ? matchedOpt.value : '';
+
             document.getElementById('edit_alamat').value = d.alamat || '';
             document.getElementById('edit_rt').value = d.rt || '';
             document.getElementById('edit_rw').value = d.rw || '';
