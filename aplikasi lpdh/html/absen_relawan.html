@@ -112,10 +112,10 @@
                     </div>
                 </div>
 
-                <!-- BARIS PENCARIAN & FILTER TANGGAL -->
+                <!-- BARIS PENCARIAN, FILTER ID SPPG & FILTER TANGGAL -->
                 <div class="grid grid-cols-1 md:grid-cols-12 gap-3 mb-5 p-4 bg-slate-50 border border-slate-200/80 rounded-xl items-end">
                     <!-- Pencarian Nama / ID -->
-                    <div class="md:col-span-5">
+                    <div id="searchAbsenWrapper" class="md:col-span-4">
                         <label for="searchAbsen" class="block text-xs font-semibold text-slate-600 mb-1">Cari Nama / ID Absen / Jabatan</label>
                         <div class="relative">
                             <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-sm"></i>
@@ -123,14 +123,22 @@
                         </div>
                     </div>
 
+                    <!-- Filter ID SPPG -->
+                    <div id="filterSppgWrapper" class="hidden md:col-span-3">
+                        <label for="filterSppg" class="block text-xs font-semibold text-slate-600 mb-1">Filter ID SPPG</label>
+                        <select id="filterSppg" onchange="applyFilters()" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white text-slate-700">
+                            <option value="ALL">Semua SPPG (Semua Data)</option>
+                        </select>
+                    </div>
+
                     <!-- Filter Dari Tanggal -->
-                    <div class="md:col-span-3">
+                    <div id="filterTglStartWrapper" class="md:col-span-2">
                         <label for="filterTglStart" class="block text-xs font-semibold text-slate-600 mb-1">Dari Tanggal</label>
                         <input type="date" id="filterTglStart" onchange="applyFilters()" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white text-slate-700">
                     </div>
 
                     <!-- Filter Sampai Tanggal -->
-                    <div class="md:col-span-3">
+                    <div id="filterTglEndWrapper" class="md:col-span-2">
                         <label for="filterTglEnd" class="block text-xs font-semibold text-slate-600 mb-1">Sampai Tanggal</label>
                         <input type="date" id="filterTglEnd" onchange="applyFilters()" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white text-slate-700">
                     </div>
@@ -245,6 +253,85 @@
         let currentUserProfile = null;
         let izinHalaman = { can_view:true, can_add:true, can_edit:true, can_delete:false };
 
+        function normSppg(val) {
+            return String(val ?? '').trim().toUpperCase();
+        }
+
+        function canFilterMultiSppg(profil) {
+            return ['superuser', 'plokeuangan'].includes(String(profil?.role || '').toLowerCase());
+        }
+
+        function syncFilterGridLayout(showSppg) {
+            const searchWrap = document.getElementById('searchAbsenWrapper');
+            const sppgWrap = document.getElementById('filterSppgWrapper');
+            const startWrap = document.getElementById('filterTglStartWrapper');
+            const endWrap = document.getElementById('filterTglEndWrapper');
+
+            if (showSppg) {
+                searchWrap?.classList.replace('md:col-span-4', 'md:col-span-3');
+                sppgWrap?.classList.remove('hidden');
+                startWrap?.classList.replace('md:col-span-3', 'md:col-span-2');
+                endWrap?.classList.replace('md:col-span-3', 'md:col-span-2');
+            } else {
+                searchWrap?.classList.replace('md:col-span-3', 'md:col-span-4');
+                sppgWrap?.classList.add('hidden');
+                startWrap?.classList.replace('md:col-span-2', 'md:col-span-3');
+                endWrap?.classList.replace('md:col-span-2', 'md:col-span-3');
+            }
+        }
+
+        async function initSppgFilter(profil, fallbackRows = []) {
+            const wrapper = document.getElementById('filterSppgWrapper');
+            const select = document.getElementById('filterSppg');
+            if (!wrapper || !select) return;
+
+            const allowMulti = canFilterMultiSppg(profil);
+            syncFilterGridLayout(allowMulti);
+
+            if (!allowMulti) {
+                select.value = 'ALL';
+                return;
+            }
+
+            const prevSelected = select.value || 'ALL';
+            const opsiMap = new Map();
+
+            try {
+                const { data: sppgMaster } = await _supabase.rpc('list_master_sppg');
+                (sppgMaster || []).forEach(s => {
+                    const kode = String(s.idsppg || s.id_sppg || '').trim();
+                    if (!kode) return;
+                    const nama = String(s.namasppg || s.nama_sppg || '').trim();
+                    opsiMap.set(normSppg(kode), {
+                        value: kode,
+                        label: nama ? `${kode} - ${nama}` : kode
+                    });
+                });
+            } catch (_) {
+                // Abaikan jika gagal ambil master SPPG, lanjut pakai fallback dari data absen
+            }
+
+            (fallbackRows || []).forEach(r => {
+                const kode = String(r.idsppg || '').trim();
+                if (!kode) return;
+                const key = normSppg(kode);
+                if (!opsiMap.has(key)) {
+                    opsiMap.set(key, { value: kode, label: kode });
+                }
+            });
+
+            const sortedOptions = Array.from(opsiMap.values()).sort((a, b) =>
+                a.label.localeCompare(b.label, 'id', { numeric: true, sensitivity: 'base' })
+            );
+
+            select.innerHTML = `<option value="ALL">Semua SPPG (Semua Data)</option>` + sortedOptions
+                .map(opt => `<option value="${opt.value}">${opt.label}</option>`)
+                .join('');
+
+            const hasPrev = Array.from(select.options).some(o => normSppg(o.value) === normSppg(prevSelected));
+            select.value = hasPrev ? prevSelected : 'ALL';
+        }
+
         function formatTanggal(dateStr) {
             if (!dateStr) return '-';
             const [year, month, day] = String(dateStr).split('-');
@@ -316,6 +403,7 @@
                 const badge = document.getElementById('badgeApprove');
                 if (badge && count > 0) { badge.textContent = count; badge.classList.remove('hidden'); }
             }
+            await initSppgFilter(currentUserProfile);
             fetchAbsenData();
         }
 
@@ -333,7 +421,7 @@
 
             if (
                 currentUserProfile &&
-                !['superuser', 'plokeuangan'].includes(currentUserProfile.role) &&
+                !canFilterMultiSppg(currentUserProfile) &&
                 currentUserProfile.idsppg
             ) {
                 query = query.eq('idsppg', currentUserProfile.idsppg);
@@ -348,24 +436,36 @@
             }
 
             allAbsenData = data || [];
+            if (canFilterMultiSppg(currentUserProfile)) {
+                await initSppgFilter(currentUserProfile, allAbsenData);
+            }
             applyFilters();
         }
 
         function applyFilters() {
             const searchQuery = document.getElementById('searchAbsen').value.trim().toLowerCase();
+            const selectedSppg = canFilterMultiSppg(currentUserProfile)
+                ? normSppg(document.getElementById('filterSppg')?.value || 'ALL')
+                : 'ALL';
             const tglStart = document.getElementById('filterTglStart').value;
             const tglEnd = document.getElementById('filterTglEnd').value;
 
             const filteredData = allAbsenData.filter(item => {
+                if (canFilterMultiSppg(currentUserProfile) && selectedSppg && selectedSppg !== 'ALL') {
+                    if (normSppg(item.idsppg) !== selectedSppg) return false;
+                }
+
                 const nama = (item.nama || '').toLowerCase();
                 const idAbsen = (item.idabsenrelawan || '').toLowerCase();
                 const idRelawan = (item.idrelawan || '').toLowerCase();
+                const idSppg = (item.idsppg || '').toLowerCase();
                 const jabatan = (item.jabatan || '').toLowerCase();
 
                 const matchSearch = !searchQuery ||
                     nama.includes(searchQuery) ||
                     idAbsen.includes(searchQuery) ||
                     idRelawan.includes(searchQuery) ||
+                    idSppg.includes(searchQuery) ||
                     jabatan.includes(searchQuery);
 
                 let matchDate = true;
@@ -387,6 +487,8 @@
 
         function resetFilters() {
             document.getElementById('searchAbsen').value = '';
+            const filterSppgEl = document.getElementById('filterSppg');
+            if (filterSppgEl) filterSppgEl.value = 'ALL';
             document.getElementById('filterTglStart').value = '';
             document.getElementById('filterTglEnd').value = '';
             applyFilters();
